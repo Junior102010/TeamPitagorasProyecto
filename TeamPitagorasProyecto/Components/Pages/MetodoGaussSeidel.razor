@@ -1,0 +1,822 @@
+﻿@page "/Metodo-gauss-seidel"
+@rendermode InteractiveServer
+@using TeamPitagorasProyecto.Services
+@inject MetodoGaussSeidelServices GaussSeidelService
+@inject NavigationManager Nav
+
+<PageTitle>LineMath - Método de Gauss-Seidel</PageTitle>
+
+<div class="linemath-page">
+    <header class="linemath-topbar">
+        <a href="/" class="brand-link">
+            <span class="brand-mark">x</span>
+            <span class="brand-name">LineMath</span>
+        </a>
+    </header>
+
+    <main class="linemath-container">
+        <div class="title-row">
+            <div class="title-left">
+                <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
+                    <span>‹</span>
+                </button>
+                <h1 class="page-title">Método de Gauss-Seidel</h1>
+                <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
+            </div>
+
+            <button type="button" class="solve-btn" @onclick="SolveSystem">
+                Resolver por Gauss-Seidel
+            </button>
+        </div>
+
+        @if (showHelp)
+        {
+            <div class="info-banner">
+                El método de Gauss-Seidel es un método iterativo para resolver sistemas lineales Ax = b. Actualiza cada variable usando los valores recién calculados en la misma iteración y garantiza convergencia si la matriz A es estrictamente diagonal dominante.
+            </div>
+        }
+
+        <section class="step-block">
+            <div class="step-label">1. Selecciona el número de variables (n):</div>
+            <div class="size-selector">
+                @foreach (var size in AvailableSizes)
+                {
+                    <button type="button"
+                            class="size-btn @(variableCount == size ? "active" : "")"
+                            @onclick="() => ChangeSize(size)">
+                        @size
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">2. Ingresa el sistema Ax = b y las condiciones iniciales x⁽⁰⁾:</div>
+
+            <div class="dominance-banner @(isCurrentlyDominant ? "dominant-ok" : "dominant-warn")">
+                <div class="dominance-text">
+                    <span class="status-dot @(isCurrentlyDominant ? "dot-ok" : "dot-warn")"></span>
+                    <strong>Matriz Diagonal Dominante:</strong>
+                    @if (isCurrentlyDominant)
+                    {
+                        <span>Sí (Convergencia asegurada)</span>
+                    }
+                    else
+                    {
+                        <span>No (Puede no converger)</span>
+                    }
+                    <span class="formula-hint">|aᵢᵢ| &gt; Σ|aᵢⱼ|</span>
+                </div>
+
+                <button type="button" class="reorder-btn" @onclick="ReorderMatrixRows">
+                    Reordenar filas
+                </button>
+            </div>
+
+            <div class="headers-grid">
+                <div class="matrix-header-title">Matriz de Coeficientes [A]</div>
+                <div class="vector-header-title">Vector [b]</div>
+                <div class="vector-header-title">Inicial x⁽⁰⁾</div>
+            </div>
+
+            <div class="system-workspace">
+                <div class="matrix-box">
+                    <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 72px);">
+                        @for (int j = 0; j < variableCount; j++)
+                        {
+                            <div class="var-label">@GetVariableName(j)</div>
+                        }
+                    </div>
+
+                    <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 72px);">
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            for (int j = 0; j < variableCount; j++)
+                            {
+                                int col = j;
+                                <input type="number"
+                                       step="any"
+                                       class="cell-input"
+                                       value="@FormatInput(matrixA[row, col])"
+                                       @onchange="@(e => OnMatrixInput(row, col, e.Value?.ToString()))" />
+                            }
+                        }
+                    </div>
+                </div>
+
+                <div class="equals-sign">=</div>
+
+                <div class="vector-box">
+                    <div class="var-label">b</div>
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        int row = i;
+                        <input type="number"
+                               step="any"
+                               class="cell-input"
+                               value="@FormatInput(vectorB[row])"
+                               @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                    }
+                </div>
+
+                <div class="vector-box initial-box">
+                    <div class="var-label">x⁽⁰⁾</div>
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        int row = i;
+                        <input type="number"
+                               step="any"
+                               class="cell-input"
+                               value="@FormatInitialInput(initialValues[row])"
+                               @onchange="@(e => OnInitialInput(row, e.Value?.ToString()))" />
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">3. Configura los parámetros de parada:</div>
+            <div class="params-box">
+                <div class="param-item">
+                    <label for="tol-input">Tolerancia (ε):</label>
+                    <input id="tol-input"
+                           type="number"
+                           step="any"
+                           class="cell-input param-input"
+                           @bind="tolerance" />
+                </div>
+
+                <div class="param-item">
+                    <label for="max-iter-input">Iteraciones Máximas:</label>
+                    <input id="max-iter-input"
+                           type="number"
+                           min="1"
+                           class="cell-input param-input"
+                           @bind="maxIterations" />
+                </div>
+            </div>
+        </section>
+
+        <section class="result-section">
+            <div class="result-header-row">
+                <div class="result-title">Resultados (x⁽ᵏ⁾)</div>
+                @if (lastResult is not null && lastResult.Success)
+                {
+                    <div class="convergence-status @(lastResult.Converged ? "conv-ok" : "conv-warn")">
+                        <span class="status-dot @(lastResult.Converged ? "dot-ok" : "dot-warn")"></span>
+                        @(lastResult.Converged
+                            ? $"Convergencia alcanzada en {lastResult.TotalIterations} iteraciones"
+                            : $"Límite de {lastResult.TotalIterations} iteraciones alcanzado")
+                    </div>
+                }
+            </div>
+
+            <div class="result-bar">
+                <div class="result-pills">
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        string varName = GetVariableName(i);
+                        string valText = GetSolutionDisplay(i);
+                        <span class="result-pill">@varName = @valText</span>
+                        @if (i < variableCount - 1)
+                        {
+                            <span class="pill-divider">|</span>
+                        }
+                    }
+                </div>
+
+                <button type="button" class="procedure-toggle" @onclick="ToggleTable">
+                    <span>Ver tabla de iteraciones @(lastResult is not null ? $"({lastResult.TotalIterations})" : "")</span>
+                    <span class="chevron @(showTable ? "open" : "")">⌄</span>
+                </button>
+            </div>
+
+            <div class="criteria-footer">
+                Criterio de parada: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| &lt; ε
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="error-box">@errorMessage</div>
+            }
+
+            @if (showTable && lastResult is not null && lastResult.Iterations.Count > 0)
+            {
+                <div class="procedure-panel table-wrapper">
+                    <table class="iterations-table">
+                        <thead>
+                            <tr>
+                                <th>Iteración (k)</th>
+                                @for (int j = 0; j < variableCount; j++)
+                                {
+                                    <th>@GetVariableName(j)</th>
+                                }
+                                <th>Error ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾||</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in lastResult.Iterations)
+                            {
+                                <tr>
+                                    <td>@item.Iteration</td>
+                                    @for (int j = 0; j < item.Values.Length; j++)
+                                    {
+                                        <td>@item.Values[j].ToString("F4")</td>
+                                    }
+                                    <td>@item.MaxError.ToString("G6")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </main>
+</div>
+
+<style>
+    .linemath-page {
+        min-height: 100vh;
+        background-color: #c5e2d8;
+        color: #162b25;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .linemath-topbar {
+        background-color: #091d16;
+        padding: 12px 28px;
+        display: flex;
+        align-items: center;
+    }
+
+    .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: #1da876;
+    }
+
+    .brand-mark {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .brand-name {
+        font-family: 'Brush Script MT', 'Segoe Script', cursive;
+        font-size: 1.75rem;
+        color: #21b882;
+    }
+
+    .linemath-container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+    }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .title-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .back-btn {
+        background: transparent;
+        border: none;
+        color: #114b3a;
+        font-size: 2.1rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 6px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #132a23;
+    }
+
+    .help-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1.5px solid #2d5a4c;
+        background: transparent;
+        color: #2d5a4c;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .solve-btn {
+        background-color: #0b5c46;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+        .solve-btn:hover {
+            background-color: #084736;
+        }
+
+    .info-banner {
+        background-color: #e6f4ee;
+        border-left: 4px solid #0b5c46;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 18px;
+        font-size: 0.92rem;
+    }
+
+    .step-block {
+        margin-bottom: 22px;
+    }
+
+    .step-label {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #132a23;
+        margin-bottom: 12px;
+    }
+
+    .size-selector {
+        display: flex;
+        gap: 10px;
+    }
+
+    .size-btn {
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 5px;
+        background-color: #9ec5b8;
+        color: #15362c;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+    }
+
+        .size-btn.active {
+            background-color: #0b5c46;
+            color: #ffffff;
+        }
+
+    .dominance-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-size: 0.9rem;
+        border: 1px solid #9ec5b8;
+    }
+
+    .dominant-ok {
+        background-color: #dff2ea;
+    }
+
+    .dominant-warn {
+        background-color: #f4f1de;
+        border-color: #d6c58b;
+    }
+
+    .dominance-text {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .formula-hint {
+        opacity: 0.7;
+        font-family: Consolas, monospace;
+        font-size: 0.85rem;
+    }
+
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .dot-ok {
+        background-color: #0b5c46;
+    }
+
+    .dot-warn {
+        background-color: #c27803;
+    }
+
+    .reorder-btn {
+        background-color: #f4f8f6;
+        color: #132a23;
+        border: 1px solid #8aa99e;
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .reorder-btn:hover {
+            background-color: #ffffff;
+            border-color: #0b5c46;
+        }
+
+    .headers-grid {
+        display: flex;
+        justify-content: space-around;
+        max-width: 720px;
+        margin: 10px auto;
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #132a23;
+    }
+
+    .system-workspace {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .matrix-box,
+    .vector-box {
+        border: 2px solid #0b5c46;
+        border-radius: 6px;
+        padding: 14px 18px 18px;
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .vector-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .initial-box {
+        border-style: dashed;
+    }
+
+    .var-columns {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .var-label {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #132a23;
+    }
+
+    .matrix-grid {
+        display: grid;
+        gap: 12px;
+    }
+
+    .equals-sign {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #132a23;
+    }
+
+    .cell-input {
+        width: 72px;
+        height: 36px;
+        background-color: #dfece7;
+        border: 1px solid #8aa99e;
+        border-radius: 7px;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #132a23;
+        outline: none;
+    }
+
+        .cell-input:focus {
+            border-color: #0b5c46;
+            background-color: #ffffff;
+        }
+
+    .params-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: wrap;
+        background-color: rgba(255, 255, 255, 0.25);
+        border: 1px solid #8aa99e;
+        border-radius: 10px;
+        padding: 12px 20px;
+    }
+
+    .param-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 0.92rem;
+    }
+
+    .param-input {
+        width: 96px;
+    }
+
+    .result-section {
+        margin-top: 24px;
+    }
+
+    .result-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .result-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #0b5c46;
+    }
+
+    .convergence-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .conv-ok {
+        color: #0b5c46;
+    }
+
+    .conv-warn {
+        color: #9b5a00;
+    }
+
+    .result-bar {
+        background-color: #f4f8f6;
+        border-radius: 12px;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 6px rgba(10, 40, 30, 0.08);
+    }
+
+    .result-pills {
+        display: flex;
+        align-items: center;
+        background-color: #0a6c52;
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 8px 14px;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .pill-divider {
+        opacity: 0.55;
+    }
+
+    .procedure-toggle {
+        background: transparent;
+        border: none;
+        color: #0b5c46;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .chevron {
+        font-size: 1.2rem;
+        transition: transform 0.2s ease;
+    }
+
+        .chevron.open {
+            transform: rotate(180deg);
+        }
+
+    .criteria-footer {
+        margin-top: 8px;
+        font-size: 0.85rem;
+        color: #2d5a4c;
+    }
+
+    .error-box {
+        margin-top: 12px;
+        background-color: #fde8e8;
+        color: #9b1c1c;
+        border: 1px solid #f8b4b4;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .procedure-panel {
+        margin-top: 12px;
+        background-color: #f4f8f6;
+        border-radius: 10px;
+        padding: 16px;
+        border: 1px solid #b5d5ca;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    .iterations-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        text-align: center;
+    }
+
+        .iterations-table th {
+            background-color: #0b5c46;
+            color: #ffffff;
+            padding: 10px 12px;
+            font-weight: 600;
+        }
+
+        .iterations-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #d5e6df;
+            font-family: Consolas, 'Courier New', monospace;
+        }
+
+        .iterations-table tbody tr:nth-child(even) {
+            background-color: #eaf3ef;
+        }
+</style>
+
+@code {
+    private static readonly int[] AvailableSizes = [2, 3, 4, 5];
+    private static readonly string[] VariableLabels = ["X", "Y", "Z", "W", "V"];
+
+    private int variableCount = 3;
+    private double[,] matrixA = new double[3, 3];
+    private double[] vectorB = new double[3];
+    private double[] initialValues = new double[3];
+
+    private double tolerance = 0.0001;
+    private int maxIterations = 50;
+
+    private GaussSeidelResult? lastResult;
+    private string? errorMessage;
+    private bool showTable;
+    private bool showHelp;
+    private bool isCurrentlyDominant;
+
+    protected override void OnInitialized()
+    {
+        InitializeSystem(3);
+    }
+
+    private void ChangeSize(int newSize)
+    {
+        variableCount = newSize;
+        InitializeSystem(newSize);
+    }
+
+    private void InitializeSystem(int n)
+    {
+        matrixA = new double[n, n];
+        vectorB = new double[n];
+        initialValues = new double[n];
+        lastResult = null;
+        errorMessage = null;
+        showTable = false;
+        UpdateDominanceCheck();
+    }
+
+    private string GetVariableName(int index)
+    {
+        return index < VariableLabels.Length ? VariableLabels[index] : $"X{index + 1}";
+    }
+
+    private string FormatInput(double value)
+    {
+        return value == 0 ? string.Empty : value.ToString("G");
+    }
+
+    private string FormatInitialInput(double value)
+    {
+        return value.ToString("G");
+    }
+
+    private void OnMatrixInput(int row, int col, string? raw)
+    {
+        matrixA[row, col] = ParseDouble(raw);
+        UpdateDominanceCheck();
+    }
+
+    private void OnVectorInput(int row, string? raw)
+    {
+        vectorB[row] = ParseDouble(raw);
+    }
+
+    private void OnInitialInput(int row, string? raw)
+    {
+        initialValues[row] = ParseDouble(raw);
+    }
+
+    private void UpdateDominanceCheck()
+    {
+        isCurrentlyDominant = GaussSeidelService.IsDiagonallyDominant(matrixA, variableCount);
+    }
+
+    private void ReorderMatrixRows()
+    {
+        errorMessage = null;
+        GaussSeidelService.ReorderRows(matrixA, vectorB, variableCount);
+        UpdateDominanceCheck();
+    }
+
+    private double ParseDouble(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return 0;
+
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.CurrentCulture, out var val))
+            return val;
+
+        if (double.TryParse(raw.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out val))
+            return val;
+
+        return 0;
+    }
+
+    private void SolveSystem()
+    {
+        errorMessage = null;
+        var result = GaussSeidelService.Solve(matrixA, vectorB, initialValues, tolerance, maxIterations);
+        lastResult = result;
+
+        if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+        {
+            errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private string GetSolutionDisplay(int index)
+    {
+        if (lastResult is null || !lastResult.Success || index >= lastResult.Solution.Length)
+            return "?";
+
+        return lastResult.Solution[index].ToString("F4");
+    }
+
+    private void ToggleTable()
+    {
+        showTable = !showTable;
+    }
+
+    private void ToggleHelp()
+    {
+        showHelp = !showHelp;
+    }
+
+    private void GoBack()
+    {
+        Nav.NavigateTo("/");
+    }
+}

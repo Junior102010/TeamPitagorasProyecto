@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<MetodoInversaServices>();
+builder.Services.AddScoped<MetodoGaussSeidelServices>();
 
 var app = builder.Build();
 
