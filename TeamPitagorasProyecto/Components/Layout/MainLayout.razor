@@ -1,14 +1,14 @@
 ﻿@inherits LayoutComponentBase
 
 <div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <main class="linemath-page">
+        <header class="linemath-topbar">
+            <a href="/" class="brand-link">
+                <span class="brand-mark">x</span>
+                <span class="brand-name">LineMath</span>
+            </a>
+        </header>
 
         <article class="content px-4">
             @Body
@@ -21,3 +21,44 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+<style>
+    .linemath-page {
+        min-height: 100vh;
+        background-color: #c5e2d8;
+        color: #162b25;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .linemath-topbar {
+        background-color: #091d16;
+        padding: 12px 28px;
+        display: flex;
+        align-items: center;
+        position: fixed;
+        width:stretch;
+        top: 0;
+        left: 0;
+        z-index: 9999;
+    }
+
+    .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: #1da876;
+    }
+
+    .brand-mark {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .brand-name {
+        font-family: 'Brush Script MT', 'Segoe Script', cursive;
+        font-size: 1.75rem;
+        color: #21b882;
+    }
+</style>
