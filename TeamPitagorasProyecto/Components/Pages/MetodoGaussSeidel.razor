@@ -15,7 +15,6 @@
     </header>
 
     <main class="linemath-container">
-        <!-- Cabecera compacta: Título a la izquierda, selector de tamaño a la derecha -->
         <div class="header-bar">
             <div class="title-left">
                 <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
@@ -47,12 +46,9 @@
             </div>
         }
 
-        <!-- Grid principal de 2 columnas -->
         <div class="workspace-grid">
-            <!-- COLUMNA IZQUIERDA: Sistema y parámetros -->
             <div class="left-panel">
                 <div class="card-panel">
-                    <!-- Barra de dominancia diagonal -->
                     <div class="dominance-banner @(isCurrentlyDominant ? "dominant-ok" : "dominant-warn")">
                         <div class="dominance-text">
                             <span class="status-dot @(isCurrentlyDominant ? "dot-ok" : "dot-warn")"></span>
@@ -67,7 +63,6 @@
                         </button>
                     </div>
 
-                    <!-- Matriz A, Vector b y Vector Inicial x(0) -->
                     <div class="system-workspace">
                         <div class="matrix-section">
                             <div class="section-caption">Matriz [A]</div>
@@ -134,7 +129,6 @@
                         </div>
                     </div>
 
-                    <!-- Parámetros de parada integrados al pie de la tarjeta -->
                     <div class="params-bar">
                         <div class="param-item">
                             <label for="tol-input">Tolerancia (ε):</label>
@@ -161,7 +155,6 @@
                 </div>
             </div>
 
-            <!-- COLUMNA DERECHA: Botón Resolver y Tarjeta de Resultados -->
             <aside class="right-panel">
                 <div class="card-panel result-card">
                     <button type="button" class="solve-btn" @onclick="SolveSystem">
@@ -198,6 +191,11 @@
                             <span>@(showTable ? "Ocultar" : "Ver") tabla de iteraciones (@lastResult.TotalIterations)</span>
                             <span class="chevron @(showTable ? "open" : "")">⌄</span>
                         </button>
+
+                        <button type="button" class="table-toggle-btn" @onclick="ToggleProcedure">
+                            <span>@(showProcedure ? "Ocultar" : "Ver") procedimiento paso a paso</span>
+                            <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
+                        </button>
                     }
                     else
                     {
@@ -214,7 +212,6 @@
             </aside>
         </div>
 
-        <!-- Tabla de iteraciones desplegable a ancho completo -->
         @if (showTable && lastResult is not null && lastResult.Iterations.Count > 0)
         {
             <section class="card-panel table-panel">
@@ -251,10 +248,26 @@
                 </div>
             </section>
         }
+
+        @if (showProcedure && lastResult is not null && lastResult.Steps.Count > 0)
+        {
+            <section class="card-panel table-panel">
+                <div class="table-header">
+                    <span>Procedimiento paso a paso</span>
+                </div>
+                <div class="procedure-box">
+                    @foreach (var step in lastResult.Steps)
+                    {
+                        <pre class="step-line">@step</pre>
+                    }
+                </div>
+            </section>
+        }
     </main>
 </div>
 
 <style>
+    
     article.content {
         padding: 0 !important;
     }
@@ -265,6 +278,7 @@
 
     .linemath-page {
         min-height: 100vh;
+        width: 100%;
         background-color: #c5e2d8;
         color: #162b25;
         font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -303,7 +317,6 @@
         padding: 20px 20px 40px;
     }
 
-    /* Cabecera compacta */
     .header-bar {
         display: flex;
         align-items: center;
@@ -399,7 +412,6 @@
         font-size: 0.88rem;
     }
 
-    /* Layout de 2 columnas */
     .workspace-grid {
         display: grid;
         grid-template-columns: 1fr 310px;
@@ -415,7 +427,6 @@
         box-shadow: 0 3px 10px rgba(10, 40, 30, 0.06);
     }
 
-    /* Banner de dominancia */
     .dominance-banner {
         display: flex;
         align-items: center;
@@ -476,7 +487,6 @@
             background-color: #e6f4ee;
         }
 
-    /* Área de la matriz */
     .system-workspace {
         display: flex;
         align-items: center;
@@ -566,7 +576,6 @@
             box-shadow: 0 0 0 2px rgba(11, 92, 70, 0.15);
         }
 
-    /* Parámetros al pie de la tarjeta izquierda */
     .params-bar {
         display: flex;
         align-items: center;
@@ -606,11 +615,10 @@
             color: #132a23;
         }
 
-    /* Columna derecha: Acción y resultados */
     .result-card {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
     }
 
     .solve-btn {
@@ -694,7 +702,7 @@
         border-radius: 7px;
         padding: 8px 12px;
         font-weight: 700;
-        font-size: 0.86rem;
+        font-size: 0.85rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -731,7 +739,6 @@
         font-weight: 600;
     }
 
-    /* Tabla de iteraciones */
     .table-panel {
         margin-top: 20px;
     }
@@ -775,7 +782,27 @@
             background-color: #e4f1ec;
         }
 
-    /* Responsive para pantallas pequeñas */
+    .procedure-box {
+        max-height: 360px;
+        overflow-y: auto;
+        background-color: #ffffff;
+        border: 1px solid #c5e2d8;
+        border-radius: 8px;
+        padding: 14px;
+    }
+
+    .step-line {
+        margin: 0 0 6px;
+        white-space: pre-wrap;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 0.85rem;
+        color: #132a23;
+    }
+
+        .step-line:last-child {
+            margin-bottom: 0;
+        }
+
     @@media (max-width: 860px) {
         .workspace-grid {
             grid-template-columns: 1fr;
@@ -798,6 +825,7 @@
     private GaussSeidelResult? lastResult;
     private string? errorMessage;
     private bool showTable;
+    private bool showProcedure;
     private bool showHelp;
     private bool isCurrentlyDominant;
 
@@ -820,6 +848,7 @@
         lastResult = null;
         errorMessage = null;
         showTable = false;
+        showProcedure = false;
         UpdateDominanceCheck();
     }
 
@@ -903,6 +932,11 @@
     private void ToggleTable()
     {
         showTable = !showTable;
+    }
+
+    private void ToggleProcedure()
+    {
+        showProcedure = !showProcedure;
     }
 
     private void ToggleHelp()

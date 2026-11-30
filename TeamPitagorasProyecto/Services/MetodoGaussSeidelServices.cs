@@ -13,7 +13,8 @@
         string? ErrorMessage,
         double[] Solution,
         int TotalIterations,
-        List<GaussSeidelIteration> Iterations
+        List<GaussSeidelIteration> Iterations,
+        List<string> Steps
     );
     public class MetodoGaussSeidelServices
     {
@@ -33,7 +34,7 @@
                 return new GaussSeidelResult(
                     false, false, false,
                     "La matriz A debe ser cuadrada y coincidir con el tamaño del vector b y las condiciones iniciales.",
-                    Array.Empty<double>(), 0, new List<GaussSeidelIteration>()
+                    Array.Empty<double>(), 0, new List<GaussSeidelIteration>(), new List<string>()
                 );
             }
 
@@ -42,7 +43,7 @@
                 return new GaussSeidelResult(
                     false, false, false,
                     "La tolerancia y las iteraciones máximas deben ser mayores que cero.",
-                    Array.Empty<double>(), 0, new List<GaussSeidelIteration>()
+                    Array.Empty<double>(), 0, new List<GaussSeidelIteration>(), new List<string>()
                 );
             }
 
@@ -53,7 +54,7 @@
                     return new GaussSeidelResult(
                         false, false, false,
                         $"Hay un cero en la diagonal principal (posición [{i + 1},{i + 1}]). Usa el botón 'Reordenar filas' o revisa el sistema.",
-                        Array.Empty<double>(), 0, new List<GaussSeidelIteration>()
+                        Array.Empty<double>(), 0, new List<GaussSeidelIteration>(), new List<string>()
                     );
                 }
             }
@@ -61,46 +62,72 @@
             bool isDominant = IsDiagonallyDominant(matrixA, n);
             double[] x = (double[])initialValues.Clone();
             var iterations = new List<GaussSeidelIteration>();
+            var steps = new List<string>();
+            string[] varNames = ["X", "Y", "Z", "W", "V"];
+
+           
+            steps.Add("Despeje de ecuaciones:");
+            for (int i = 0; i < n; i++)
+            {
+                var terms = new List<string>();
+                for (int j = 0; j < n; j++)
+                {
+                    if (j != i)
+                    {
+                        string vName = j < varNames.Length ? varNames[j] : $"X{j + 1}";
+                        terms.Add($"({matrixA[i, j]:G6})*{vName}");
+                    }
+                }
+                string targetVar = i < varNames.Length ? varNames[i] : $"X{i + 1}";
+                steps.Add($"{targetVar} = [ {vectorB[i]:G6} - ({string.Join(" + ", terms)}) ] / {matrixA[i, i]:G6}");
+            }
 
             double maxError = double.MaxValue;
             int iter = 0;
 
+            
             while (maxError >= tolerance && iter < maxIterations)
             {
                 iter++;
                 maxError = 0;
+                steps.Add($"\n--- Iteración {iter} ---");
 
                 for (int i = 0; i < n; i++)
                 {
                     double oldVal = x[i];
                     double sum = 0;
+                    var subTerms = new List<string>();
 
                     for (int j = 0; j < n; j++)
                     {
                         if (j != i)
                         {
                             sum += matrixA[i, j] * x[j];
+                            subTerms.Add($"({matrixA[i, j]:G6})*({x[j]:F4})");
                         }
                     }
 
                     x[i] = (vectorB[i] - sum) / matrixA[i, i];
+                    string targetVar = i < varNames.Length ? varNames[i] : $"X{i + 1}";
+                    steps.Add($"{targetVar}({iter}) = [ {vectorB[i]:G6} - ({string.Join(" + ", subTerms)}) ] / {matrixA[i, i]:G6} = {x[i]:F4}");
 
                     if (double.IsNaN(x[i]) || double.IsInfinity(x[i]))
                     {
                         return new GaussSeidelResult(
                             false, false, isDominant,
                             "El método divergió (valores infinitos). Intenta reordenar las filas para lograr dominancia diagonal.",
-                            Array.Empty<double>(), iter, iterations
+                            Array.Empty<double>(), iter, iterations, steps
                         );
                     }
 
-                    // Criterio de parada: ||x^(k) - x^(k-1)|| < ε
                     double currentError = Math.Abs(x[i] - oldVal);
                     if (currentError > maxError)
                     {
                         maxError = currentError;
                     }
                 }
+
+                steps.Add($"Error máximo en iteración {iter}: {maxError:G6}");
 
                 iterations.Add(new GaussSeidelIteration(
                     iter,
@@ -121,7 +148,8 @@
                 msg,
                 x,
                 iter,
-                iterations
+                iterations,
+                steps
             );
         }
 
