@@ -1,9 +1,13 @@
 using TeamPitagorasProyecto.Components;
+using TeamPitagorasProyecto.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped<MetodoInversaServices>();
+builder.Services.AddScoped<EliminacionGaussService>();
+
 
 var app = builder.Build();
 
