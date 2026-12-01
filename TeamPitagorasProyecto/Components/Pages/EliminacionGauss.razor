@@ -1,0 +1,611 @@
+﻿@page "/Eliminacion-gauss"
+@rendermode InteractiveServer
+@using TeamPitagorasProyecto.Services
+@inject EliminacionGaussService EliminacionGaussService
+@inject NavigationManager Nav
+
+<PageTitle>LineMath - Eliminación de Gauss</PageTitle>
+
+<div class="linemath-page">
+
+    <main>
+        <div class="title-row">
+            <div class="title-left">
+                <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
+                    <span>‹</span>
+                </button>
+                <h1 class="page-title">Eliminación de Gauss</h1>
+                <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
+            </div>
+
+            <button type="button" class="solve-btn" @onclick="SolveSystem">
+                Resolver ecuación
+            </button>
+        </div>
+
+        @if (showHelp)
+        {
+            <div class="info-banner">
+                La eliminación de Gauss transforma la matriz aumentada [A | b] en una matriz triangular superior mediante operaciones entre filas (con pivoteo parcial) y luego obtiene las variables por sustitución hacia atrás.
+            </div>
+        }
+
+        <section class="step-block inline-step">
+            <div class="step-label">1. Selecciona el número de variables:</div>
+            <div class="size-selector">
+                @foreach (var size in AvailableSizes)
+                {
+                    <button type="button"
+                            class="size-btn @(variableCount == size ? "active" : "")"
+                            @onclick="() => ChangeSize(size)">
+                        @size
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">2. Ingresa los coeficientes del sistema (Ax = b)</div>
+
+            <div class="equations-wrapper">
+                <div class="equations">
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        int row = i;
+                        <div class="equation-row">
+                            <span class="row-index">@(row + 1).</span>
+
+                            @for (int j = 0; j < variableCount; j++)
+                            {
+                                int col = j;
+
+                                @if (col > 0)
+                                {
+                                    <button type="button"
+                                            class="sign-btn"
+                                            @onclick="() => ToggleSign(row, col)"
+                                            aria-label="Cambiar signo">
+                                        @(neg[row, col] ? "−" : "+")
+                                    </button>
+                                }
+
+                                <input type="number"
+                                       step="any"
+                                       placeholder="0"
+                                       class="cell-input"
+                                       value="@FormatInput(coef[row, col])"
+                                       @onchange="@(e => OnCoefInput(row, col, e.Value?.ToString()))" />
+                                <span class="var-name">@GetVariableName(col)</span>
+                            }
+
+                            <span class="equals-sign">=</span>
+
+                            <div class="rhs">
+                                <input type="number"
+                                       step="any"
+                                       placeholder="0"
+                                       class="cell-input"
+                                       value="@FormatInput(vectorB[row])"
+                                       @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="result-section">
+            <div class="result-title">Resultado</div>
+
+            <div class="result-bar">
+                <div class="result-pills">
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        string varName = GetVariableName(i);
+                        string valText = GetSolutionDisplay(i);
+                        <span class="result-pill">@varName = @valText</span>
+                        @if (i < variableCount - 1)
+                        {
+                            <span class="pill-divider">|</span>
+                        }
+                    }
+                </div>
+
+                <button type="button" class="procedure-toggle" @onclick="ToggleProcedure">
+                    <span>Ver procedimiento</span>
+                    <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
+                </button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="error-box">@errorMessage</div>
+            }
+
+            @if (showProcedure && lastResult is not null && lastResult.Steps.Count > 0)
+            {
+                <div class="procedure-panel">
+                    @for (int s = 0; s < lastResult.Steps.Count; s++)
+                    {
+                        <div class="procedure-step">
+                            <span class="step-badge">@(s + 1)</span>
+                            <pre class="step-line">@lastResult.Steps[s]</pre>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </main>
+</div>
+
+<style>
+    .linemath-page{
+        margin-top: 40px;
+    }
+    .linemath-container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+    }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .title-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .back-btn {
+        background: transparent;
+        border: none;
+        color: #114b3a;
+        font-size: 2.1rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 6px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #132a23;
+    }
+
+    .help-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1.5px solid #2d5a4c;
+        background: transparent;
+        color: #2d5a4c;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .solve-btn {
+        background-color: #0b5c46;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+        .solve-btn:hover {
+            background-color: #084736;
+        }
+
+    .info-banner {
+        background-color: #e6f4ee;
+        border-left: 4px solid #0b5c46;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 18px;
+        font-size: 0.92rem;
+    }
+
+    .step-block {
+        margin-bottom: 20px;
+    }
+
+    .inline-step {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .step-label {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #132a23;
+        margin-bottom: 12px;
+    }
+
+    .inline-step .step-label {
+        margin-bottom: 0;
+    }
+
+    .size-selector {
+        display: flex;
+        gap: 10px;
+    }
+
+    .size-btn {
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 5px;
+        background-color: #9ec5b8;
+        color: #15362c;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+    }
+
+        .size-btn.active {
+            background-color: #0b5c46;
+            color: #ffffff;
+        }
+
+    /* ===== Ecuaciones ===== */
+    .equations-wrapper {
+        display: flex;
+        justify-content: center;
+        overflow-x: auto;
+        padding: 24px 0 8px;
+    }
+
+    .equations {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .equation-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 0;
+    }
+
+    .row-index {
+        width: 24px;
+        font-weight: 700;
+        color: #132a23;
+    }
+
+    .var-name {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #132a23;
+        min-width: 22px;
+        text-align: center;
+    }
+
+    .equals-sign {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #132a23;
+        margin: 0 4px;
+    }
+
+    .sign-btn {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 1.5px solid #0b5c46;
+        border-radius: 5px;
+        background-color: #e6f4ee;
+        color: #0b5c46;
+        font-size: 0.9rem;
+        font-weight: 800;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .sign-btn:hover {
+            background-color: #0b5c46;
+            color: #ffffff;
+        }
+
+    .rhs {
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        border-left: 2px dotted #5f8f80;
+        padding-left: 16px;
+        margin-left: 4px;
+    }
+
+    .cell-input {
+        width: 54px;
+        height: 36px;
+        background-color: #e8f5f0;
+        border: 1px solid #1f7a63;
+        border-radius: 7px;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #132a23;
+        outline: none;
+    }
+
+        .cell-input::placeholder {
+            color: #b4cfc6;
+            font-weight: 500;
+        }
+
+        .cell-input:focus {
+            border-color: #0b5c46;
+            background-color: #ffffff;
+        }
+
+    /* ===== Resultado ===== */
+    .result-section {
+        margin-top: 24px;
+    }
+
+    .result-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #0b5c46;
+        margin-bottom: 10px;
+    }
+
+    .result-bar {
+        background-color: #f4f8f6;
+        border-radius: 12px;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 6px rgba(10, 40, 30, 0.08);
+    }
+
+    .result-pills {
+        display: flex;
+        align-items: center;
+        background-color: #0a6c52;
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 8px 14px;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .pill-divider {
+        opacity: 0.55;
+    }
+
+    .procedure-toggle {
+        background: transparent;
+        border: none;
+        color: #0b5c46;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .chevron {
+        font-size: 1.2rem;
+        transition: transform 0.2s ease;
+    }
+
+        .chevron.open {
+            transform: rotate(180deg);
+        }
+
+    .error-box {
+        margin-top: 12px;
+        background-color: #fde8e8;
+        color: #9b1c1c;
+        border: 1px solid #f8b4b4;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .procedure-panel {
+        margin-top: 12px;
+        background-color: #f4f8f6;
+        border-radius: 10px;
+        padding: 16px 20px;
+        border: 1px solid #b5d5ca;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .procedure-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .step-badge {
+        flex-shrink: 0;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 6px;
+        background-color: #d9d9d9;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #132a23;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .step-line {
+        margin: 0;
+        white-space: pre-wrap;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 0.88rem;
+        color: #132a23;
+        overflow-x: auto;
+    }
+</style>
+
+@code {
+    private static readonly int[] AvailableSizes = [2, 3, 4, 5];
+    private static readonly string[] VariableLabels = ["X", "Y", "Z", "W", "V"];
+
+    private int variableCount = 3;
+
+    private double[,] coef = new double[3, 3];
+    private bool[,] neg = new bool[3, 3];
+    private double[] vectorB = new double[3];
+
+    private GaussMethodResult? lastResult;
+    private string? errorMessage;
+    private bool showProcedure;
+    private bool showHelp;
+
+    protected override void OnInitialized()
+    {
+        InitializeSystem(3);
+    }
+
+    private void ChangeSize(int newSize)
+    {
+        variableCount = newSize;
+        InitializeSystem(newSize);
+    }
+
+    private void InitializeSystem(int n)
+    {
+        coef = new double[n, n];
+        neg = new bool[n, n];
+        vectorB = new double[n];
+        lastResult = null;
+        errorMessage = null;
+        showProcedure = false;
+    }
+
+    private string GetVariableName(int index)
+    {
+        return index < VariableLabels.Length ? VariableLabels[index] : $"X{index + 1}";
+    }
+
+    private string FormatInput(double value)
+    {
+        return value == 0 ? string.Empty : value.ToString("G");
+    }
+
+    private void OnCoefInput(int row, int col, string? raw)
+    {
+        double value = ParseDouble(raw);
+
+        if (col == 0)
+        {
+            coef[row, col] = value;
+            return;
+        }
+
+        if (value < 0)
+        {
+            neg[row, col] = true;
+        }
+
+        coef[row, col] = Math.Abs(value);
+    }
+
+    private void OnVectorInput(int row, string? raw)
+    {
+        vectorB[row] = ParseDouble(raw);
+    }
+
+    private void ToggleSign(int row, int col)
+    {
+        neg[row, col] = !neg[row, col];
+    }
+
+    private double[,] BuildMatrixA()
+    {
+        var a = new double[variableCount, variableCount];
+        for (int i = 0; i < variableCount; i++)
+        {
+            for (int j = 0; j < variableCount; j++)
+            {
+                a[i, j] = (j > 0 && neg[i, j]) ? -coef[i, j] : coef[i, j];
+            }
+        }
+        return a;
+    }
+
+    private double ParseDouble(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return 0;
+
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.CurrentCulture, out var val))
+            return val;
+
+        if (double.TryParse(raw.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out val))
+            return val;
+
+        return 0;
+    }
+
+    private void SolveSystem()
+    {
+        errorMessage = null;
+        var result = EliminacionGaussService.Solve(BuildMatrixA(), vectorB);
+        lastResult = result;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private string GetSolutionDisplay(int index)
+    {
+        if (lastResult is null || !lastResult.Success || index >= lastResult.Solution.Length)
+            return "?";
+
+        return lastResult.Solution[index].ToString("G6");
+    }
+
+    private void ToggleProcedure()
+    {
+        showProcedure = !showProcedure;
+    }
+
+    private void ToggleHelp()
+    {
+        showHelp = !showHelp;
+    }
+
+    private void GoBack()
+    {
+        Nav.NavigateTo("/");
+    }
+}

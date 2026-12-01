@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<MetodoInversaServices>();
+builder.Services.AddScoped<EliminacionGaussService>();
+
 builder.Services.AddScoped<MetodoGaussSeidelServices>();
 
 builder.Services.AddScoped<MetodoJacobiServices>();
