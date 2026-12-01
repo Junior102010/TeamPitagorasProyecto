@@ -1,0 +1,650 @@
+﻿@page "/Metodo-jacobi"
+@rendermode InteractiveServer
+@using TeamPitagorasProyecto.Services
+@inject MetodoJacobiServices MetodoJacobiService
+@inject NavigationManager Nav
+
+<PageTitle>LineMath - Método de Jacobi</PageTitle>
+
+<div class="linemath-page">
+
+    <main class="linemath-container">
+        <div class="title-row">
+            <div class="title-left">
+                <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
+                    <span>‹</span>
+                </button>
+                <h1 class="page-title">Metodo de Jacobi</h1>
+                <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
+            </div>
+
+            <button type="button" class="solve-btn" @onclick="SolveSystem">
+                Resolver ecuación
+            </button>
+        </div>
+
+        @if (showHelp)
+        {
+            <div class="info-banner">
+                El método de Jacobi resuelve AX = b de forma iterativa: despeja cada variable de su ecuación y usa los valores de la iteración anterior (X⁰, X¹, X²...) hasta que el error sea menor que la tolerancia. Converge si A es diagonalmente dominante.
+            </div>
+        }
+
+        <section class="step-block">
+            <div class="step-label">1. Selecciona el número de variables:</div>
+            <div class="size-selector">
+                @foreach (var size in AvailableSizes)
+                {
+                    <button type="button"
+                            class="size-btn @(variableCount == size ? "active" : "")"
+                            @onclick="() => ChangeSize(size)">
+                        @size
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">2. Ingresa el sistema Ax = b y las condiciones iniciales X⁰:</div>
+
+            <div class="system-workspace">
+                <div class="block">
+                    <div class="block-title">Matriz A</div>
+                    <div class="matrix-box">
+                        <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int j = 0; j < variableCount; j++)
+                            {
+                                <div class="var-label">@GetVariableName(j)</div>
+                            }
+                        </div>
+
+                        <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int i = 0; i < variableCount; i++)
+                            {
+                                int row = i;
+                                for (int j = 0; j < variableCount; j++)
+                                {
+                                    int col = j;
+                                    <input type="number"
+                                           step="any"
+                                           class="cell-input"
+                                           value="@FormatInput(matrixA[row, col])"
+                                           @onchange="@(e => OnMatrixInput(row, col, e.Value?.ToString()))" />
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="equals-sign">=</div>
+
+                <div class="block">
+                    <div class="block-title">Vector b</div>
+                    <div class="vector-box">
+                        <div class="var-label">&nbsp;</div>
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            <input type="number"
+                                   step="any"
+                                   class="cell-input vector-input"
+                                   value="@FormatInput(vectorB[row])"
+                                   @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                        }
+                    </div>
+                </div>
+
+                <div class="block">
+                    <div class="block-title">Valores iniciales X⁰</div>
+                    <div class="vector-box">
+                        <div class="var-label">&nbsp;</div>
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            <input type="number"
+                                   step="any"
+                                   class="cell-input vector-input"
+                                   value="@FormatInput(initialValues[row])"
+                                   @onchange="@(e => OnInitialInput(row, e.Value?.ToString()))" />
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">3. Configura los parámetros de parada:</div>
+            <div class="params-row">
+                <label class="param">
+                    <span>Tolerancia:</span>
+                    <input type="number"
+                           step="any"
+                           class="cell-input param-input"
+                           value="@FormatInput(tolerance)"
+                           @onchange="@(e => OnToleranceInput(e.Value?.ToString()))" />
+                </label>
+                <label class="param">
+                    <span>Iteraciones máximas:</span>
+                    <input type="number"
+                           step="1"
+                           min="1"
+                           class="cell-input param-input"
+                           value="@maxIterations"
+                           @onchange="@(e => OnMaxIterationsInput(e.Value?.ToString()))" />
+                </label>
+            </div>
+        </section>
+
+        <section class="result-section">
+            <div class="result-title">Resultado</div>
+
+            <div class="result-bar">
+                <div class="result-pills">
+                    @for (int i = 0; i < variableCount; i++)
+                    {
+                        string varName = GetVariableName(i);
+                        string valText = GetSolutionDisplay(i);
+                        <span class="result-pill">@varName = @valText</span>
+                        @if (i < variableCount - 1)
+                        {
+                            <span class="pill-divider">|</span>
+                        }
+                    }
+                </div>
+
+                <button type="button" class="procedure-toggle" @onclick="ToggleProcedure">
+                    <span>Ver procedimiento</span>
+                    <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
+                </button>
+            </div>
+
+            @if (lastResult is not null && lastResult.Success)
+            {
+                <div class="ok-box">
+                    Convergió en @lastResult.Iterations iteraciones (error = @lastResult.Error.ToString("E3")).
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="error-box">@errorMessage</div>
+            }
+
+            @if (lastResult is not null && !string.IsNullOrWhiteSpace(lastResult.Warning))
+            {
+                <div class="warn-box">@lastResult.Warning</div>
+            }
+
+            @if (showProcedure && lastResult is not null && lastResult.Steps.Count > 0)
+            {
+                <div class="procedure-panel">
+                    @foreach (var step in lastResult.Steps)
+                    {
+                        <pre class="step-line">@step</pre>
+                    }
+                </div>
+            }
+        </section>
+    </main>
+</div>
+
+<style>
+    .linemath-page {
+        min-height: 100vh;
+        background-color: #c5e2d8;
+        color: #162b25;
+        margin: 40px auto;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .linemath-container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+    }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .title-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .back-btn {
+        background: transparent;
+        border: none;
+        color: #114b3a;
+        font-size: 2.1rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 6px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #132a23;
+    }
+
+    .help-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1.5px solid #2d5a4c;
+        background: transparent;
+        color: #2d5a4c;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .solve-btn {
+        background-color: #0b5c46;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+        .solve-btn:hover {
+            background-color: #084736;
+        }
+
+    .info-banner {
+        background-color: #e6f4ee;
+        border-left: 4px solid #0b5c46;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 18px;
+        font-size: 0.92rem;
+    }
+
+    .step-block {
+        margin-bottom: 20px;
+    }
+
+    .step-label {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #132a23;
+        margin-bottom: 12px;
+    }
+
+    .size-selector {
+        display: flex;
+        gap: 10px;
+    }
+
+    .size-btn {
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 5px;
+        background-color: #9ec5b8;
+        color: #15362c;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+    }
+
+        .size-btn.active {
+            background-color: #0b5c46;
+            color: #ffffff;
+        }
+
+    .system-workspace {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+    }
+
+    .block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .block-title {
+        font-weight: 700;
+        font-size: 0.98rem;
+        color: #132a23;
+        text-align: center;
+    }
+
+    .matrix-box {
+        border: 2px solid #0b5c46;
+        border-radius: 6px;
+        padding: 14px 20px 20px;
+        background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .var-columns {
+        display: grid;
+        gap: 14px;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .var-label {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #132a23;
+        text-align: center;
+    }
+
+    .matrix-grid {
+        display: grid;
+        gap: 12px 14px;
+    }
+
+    .equals-sign {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #132a23;
+        align-self: center;
+        padding-top: 30px;
+    }
+
+    .vector-box {
+        border: 2px solid #0b5c46;
+        border-radius: 6px;
+        padding: 14px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background-color: rgba(255, 255, 255, 0.12);
+    }
+
+        .vector-box .var-label {
+            margin-bottom: -2px;
+        }
+
+    .cell-input {
+        width: 76px;
+        height: 36px;
+        background-color: #dfece7;
+        border: 1px solid #8aa99e;
+        border-radius: 7px;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #132a23;
+        outline: none;
+    }
+
+        .cell-input:focus {
+            border-color: #0b5c46;
+            background-color: #ffffff;
+        }
+
+    .params-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .param {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .param-input {
+        width: 110px;
+    }
+
+    .result-section {
+        margin-top: 24px;
+    }
+
+    .result-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #0b5c46;
+        margin-bottom: 10px;
+    }
+
+    .result-bar {
+        background-color: #f4f8f6;
+        border-radius: 12px;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 6px rgba(10, 40, 30, 0.08);
+    }
+
+    .result-pills {
+        display: flex;
+        align-items: center;
+        background-color: #0a6c52;
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 8px 14px;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .pill-divider {
+        opacity: 0.55;
+    }
+
+    .procedure-toggle {
+        background: transparent;
+        border: none;
+        color: #0b5c46;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .chevron {
+        font-size: 1.2rem;
+        transition: transform 0.2s ease;
+    }
+
+        .chevron.open {
+            transform: rotate(180deg);
+        }
+
+    .ok-box {
+        margin-top: 12px;
+        background-color: #d7f0e4;
+        color: #0b4a37;
+        border: 1px solid #9fd3bb;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .warn-box {
+        margin-top: 12px;
+        background-color: #fdf3d0;
+        color: #7a5a00;
+        border: 1px solid #ecd78a;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .error-box {
+        margin-top: 12px;
+        background-color: #fde8e8;
+        color: #9b1c1c;
+        border: 1px solid #f8b4b4;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .procedure-panel {
+        margin-top: 12px;
+        background-color: #f4f8f6;
+        border-radius: 10px;
+        padding: 16px 20px;
+        border: 1px solid #b5d5ca;
+        max-height: 480px;
+        overflow: auto;
+    }
+
+    .step-line {
+        margin: 0 0 10px;
+        white-space: pre-wrap;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 0.88rem;
+        color: #132a23;
+    }
+
+        .step-line:last-child {
+            margin-bottom: 0;
+        }
+</style>
+
+@code {
+    private static readonly int[] AvailableSizes = [2, 3, 4, 5];
+    private static readonly string[] VariableLabels = ["x₁", "x₂", "x₃", "x₄", "x₅"];
+
+    private int variableCount = 3;
+    private double[,] matrixA = new double[3, 3];
+    private double[] vectorB = new double[3];
+    private double[] initialValues = new double[3];
+    private double tolerance = 0;
+    private int maxIterations = 0;
+
+    private JacobiMethodResult? lastResult;
+    private string? errorMessage;
+    private bool showProcedure;
+    private bool showHelp;
+
+    protected override void OnInitialized()
+    {
+        // Todo arranca en 0; el usuario escribe sus propios valores
+    }
+
+    private void ChangeSize(int newSize)
+    {
+        variableCount = newSize;
+        matrixA = new double[newSize, newSize];
+        vectorB = new double[newSize];
+        initialValues = new double[newSize];
+
+        lastResult = null;
+        errorMessage = null;
+        showProcedure = false;
+    }
+
+    private string GetVariableName(int index)
+    {
+        return index < VariableLabels.Length ? VariableLabels[index] : $"x{index + 1}";
+    }
+
+    private string FormatInput(double value)
+    {
+        return value.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void OnMatrixInput(int row, int col, string? raw)
+    {
+        matrixA[row, col] = ParseDouble(raw);
+    }
+
+    private void OnVectorInput(int row, string? raw)
+    {
+        vectorB[row] = ParseDouble(raw);
+    }
+
+    private void OnInitialInput(int row, string? raw)
+    {
+        initialValues[row] = ParseDouble(raw);
+    }
+
+    private void OnToleranceInput(string? raw)
+    {
+        tolerance = ParseDouble(raw);
+    }
+
+    private void OnMaxIterationsInput(string? raw)
+    {
+        maxIterations = (int)Math.Round(ParseDouble(raw));
+    }
+
+    private double ParseDouble(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return 0;
+
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return val;
+
+        if (double.TryParse(raw.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out val))
+            return val;
+
+        return 0;
+    }
+
+    private void SolveSystem()
+    {
+        errorMessage = null;
+        var result = MetodoJacobiService.Solve(matrixA, vectorB, initialValues, tolerance, maxIterations);
+        lastResult = result;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private string GetSolutionDisplay(int index)
+    {
+        if (lastResult is null || !lastResult.Success || index >= lastResult.Solution.Length)
+            return "?";
+
+        return lastResult.Solution[index].ToString("G6");
+    }
+
+    private void ToggleProcedure()
+    {
+        showProcedure = !showProcedure;
+    }
+
+    private void ToggleHelp()
+    {
+        showHelp = !showHelp;
+    }
+
+    private void GoBack()
+    {
+        Nav.NavigateTo("/");
+    }
+}
