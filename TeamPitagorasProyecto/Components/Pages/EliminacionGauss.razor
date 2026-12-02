@@ -370,6 +370,14 @@
         {
             errorMessage = result.ErrorMessage;
         }
+        ClearInputs();
+        
+    }
+    private void ClearInputs()
+    {
+        coef = new double[variableCount, variableCount];
+        neg = new bool[variableCount, variableCount];
+        vectorB = new double[variableCount];
     }
 
     private string GetSolutionDisplay(int index)
