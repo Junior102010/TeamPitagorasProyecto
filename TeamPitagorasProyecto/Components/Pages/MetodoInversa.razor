@@ -10,14 +10,14 @@
     <main class="linemath-container">
         <div class="title-row">
             <div class="title-left">
-                <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
+                <button type="button" class="back-btn" @onclick="Volver" aria-label="Volver">
                     <span>‹</span>
                 </button>
                 <h1 class="page-title">Metodo de la Inversa</h1>
-                <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
+                <button type="button" class="help-btn" @onclick="AlternarAyuda" title="Información del método">?</button>
             </div>
 
-            <button type="button" class="solve-btn" @onclick="SolveSystem">
+            <button type="button" class="solve-btn" @onclick="ResolverSistema">
                 Resolver ecuación
             </button>
         </div>
@@ -36,7 +36,7 @@
                 {
                     <button type="button"
                             class="size-btn @(variableCount == size ? "active" : "")"
-                            @onclick="() => ChangeSize(size)">
+                            @onclick="() => CambiarTamano(size)">
                         @size
                     </button>
                 }
@@ -56,7 +56,7 @@
                     <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 76px);">
                         @for (int j = 0; j < variableCount; j++)
                         {
-                            <div class="var-label">@GetVariableName(j)</div>
+                            <div class="var-label">@ObtenerNombreVariable(j)</div>
                         }
                     </div>
 
@@ -70,8 +70,8 @@
                                 <input type="number"
                                        step="any"
                                        class="cell-input"
-                                       value="@FormatInput(matrixA[row, col])"
-                                       @onchange="@(e => OnMatrixInput(row, col, e.Value?.ToString()))" />
+                                       value="@FormatearEntrada(matrixA[row, col])"
+                                       @onchange="@(e => AlIngresarMatriz(row, col, e.Value?.ToString()))" />
                             }
                         }
                     </div>
@@ -86,8 +86,8 @@
                         <input type="number"
                                step="any"
                                class="cell-input vector-input"
-                               value="@FormatInput(vectorB[row])"
-                               @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                               value="@FormatearEntrada(vectorB[row])"
+                               @onchange="@(e => AlIngresarVector(row, e.Value?.ToString()))" />
                     }
                 </div>
             </div>
@@ -100,8 +100,8 @@
                 <div class="result-pills">
                     @for (int i = 0; i < variableCount; i++)
                     {
-                        string varName = GetVariableName(i);
-                        string valText = GetSolutionDisplay(i);
+                        string varName = ObtenerNombreVariable(i);
+                        string valText = ObtenerTextoSolucion(i);
                         <span class="result-pill">@varName = @valText</span>
                         @if (i < variableCount - 1)
                         {
@@ -110,7 +110,7 @@
                     }
                 </div>
 
-                <button type="button" class="procedure-toggle" @onclick="ToggleProcedure">
+                <button type="button" class="procedure-toggle" @onclick="AlternarProcedimiento">
                     <span>Ver procedimiento</span>
                     <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
                 </button>
@@ -165,23 +165,23 @@
     private int variableCount = 3;
     private double[,] matrixA = new double[3, 3];
     private double[] vectorB = new double[3];
-    private InverseMethodResult? lastResult;
+    private MetodoInversaResultado? lastResult;
     private string? errorMessage;
     private bool showProcedure;
     private bool showHelp;
 
     protected override void OnInitialized()
     {
-        InitializeSystem(3);
+        InicializarSistema(3);
     }
 
-    private void ChangeSize(int newSize)
+    private void CambiarTamano(int newSize)
     {
         variableCount = newSize;
-        InitializeSystem(newSize);
+        InicializarSistema(newSize);
     }
 
-    private void InitializeSystem(int n)
+    private void InicializarSistema(int n)
     {
         matrixA = new double[n, n];
         vectorB = new double[n];
@@ -190,27 +190,27 @@
         showProcedure = false;
     }
 
-    private string GetVariableName(int index)
+    private string ObtenerNombreVariable(int index)
     {
         return index < VariableLabels.Length ? VariableLabels[index] : $"X{index + 1}";
     }
 
-    private string FormatInput(double value)
+    private string FormatearEntrada(double value)
     {
         return value == 0 ? string.Empty : value.ToString("G");
     }
 
-    private void OnMatrixInput(int row, int col, string? raw)
+    private void AlIngresarMatriz(int row, int col, string? raw)
     {
-        matrixA[row, col] = ParseDouble(raw);
+        matrixA[row, col] = ConvertirADouble(raw);
     }
 
-    private void OnVectorInput(int row, string? raw)
+    private void AlIngresarVector(int row, string? raw)
     {
-        vectorB[row] = ParseDouble(raw);
+        vectorB[row] = ConvertirADouble(raw);
     }
 
-    private double ParseDouble(string? raw)
+    private double ConvertirADouble(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
             return 0;
@@ -224,10 +224,10 @@
         return 0;
     }
 
-    private void SolveSystem()
+    private void ResolverSistema()
     {
         errorMessage = null;
-        var result = MetodoInversaService.Solve(matrixA, vectorB);
+        var result = MetodoInversaService.Resolver(matrixA, vectorB);
         lastResult = result;
 
         if (!result.Success)
@@ -236,7 +236,7 @@
         }
     }
 
-    private string GetSolutionDisplay(int index)
+    private string ObtenerTextoSolucion(int index)
     {
         if (lastResult is null || !lastResult.Success || index >= lastResult.Solution.Length)
             return "?";
@@ -244,17 +244,17 @@
         return lastResult.Solution[index].ToString("G6");
     }
 
-    private void ToggleProcedure()
+    private void AlternarProcedimiento()
     {
         showProcedure = !showProcedure;
     }
 
-    private void ToggleHelp()
+    private void AlternarAyuda()
     {
         showHelp = !showHelp;
     }
 
-    private void GoBack()
+    private void Volver()
     {
         Nav.NavigateTo("/menu");
     }
