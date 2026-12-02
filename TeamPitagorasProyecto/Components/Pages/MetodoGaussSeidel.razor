@@ -139,7 +139,8 @@
                     <span>Tolerancia (ε):</span>
                     <input id="tol-input"
                            type="number"
-                           step="any"
+                           step="0.0001"
+                           min="0.0001"
                            class="cell-input param-input"
                            @bind="tolerance" />
                 </label>
@@ -230,7 +231,7 @@
                                         {
                                             <td>@item.Values[j].ToString("F4")</td>
                                         }
-                                        <td>@item.MaxError.ToString("G6")</td>
+                                        <td>@item.MaxError.ToString("0.######")</td>
                                     </tr>
                                 }
                             </tbody>
