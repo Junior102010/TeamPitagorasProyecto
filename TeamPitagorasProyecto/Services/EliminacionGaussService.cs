@@ -14,6 +14,66 @@
     {
         private const double Epsilon = 1e-12;
 
+        private string DescribeSingular(double[,] a, double[] b)
+        {
+            int n = b.Length;
+
+            // Caso especial: todos los coeficientes y terminos independientes son 0
+            bool todoCero = true;
+            for (int i = 0; i < n && todoCero; i++)
+            {
+                if (Math.Abs(b[i]) > Epsilon) todoCero = false;
+                for (int j = 0; j < n && todoCero; j++)
+                    if (Math.Abs(a[i, j]) > Epsilon) todoCero = false;
+            }
+
+            if (todoCero)
+                return "No se ingresaron valores: todos los coeficientes y terminos independientes son 0. " +
+                       "Ingresa las ecuaciones del sistema para poder resolverlo.";
+
+            var aug = new double[n, n + 1];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < n; j++) aug[i, j] = a[i, j];
+                aug[i, n] = b[i];
+            }
+
+            int rankA = Rank(aug, n, n);        // solo coeficientes
+            int rankAug = Rank(aug, n, n + 1);  // coeficientes + terminos independientes
+
+            if (rankAug > rankA)
+                return "El sistema no tiene solucion: las ecuaciones se contradicen entre si.";
+
+            return "El sistema tiene infinitas soluciones: hay ecuaciones repetidas o que dependen de otras.";
+        }
+
+        private int Rank(double[,] source, int rows, int cols)
+        {
+            var m = (double[,])source.Clone();
+            int rank = 0;
+
+            for (int col = 0; col < cols && rank < rows; col++)
+            {
+                int pivotRow = rank;
+                for (int r = rank + 1; r < rows; r++)
+                    if (Math.Abs(m[r, col]) > Math.Abs(m[pivotRow, col])) pivotRow = r;
+
+                if (Math.Abs(m[pivotRow, col]) < Epsilon) continue;
+
+                for (int k = 0; k < m.GetLength(1); k++)
+                    (m[rank, k], m[pivotRow, k]) = (m[pivotRow, k], m[rank, k]);
+
+                for (int r = rank + 1; r < rows; r++)
+                {
+                    double f = m[r, col] / m[rank, col];
+                    for (int k = col; k < m.GetLength(1); k++)
+                        m[r, k] -= f * m[rank, k];
+                }
+                rank++;
+            }
+            return rank;
+        }
+
         public GaussMethodResult Solve(double[,] matrixA, double[] vectorB)
         {
             int n = vectorB.Length;
@@ -70,7 +130,7 @@
                     steps.Add($"No se encontro pivote valido en la columna {col + 1}.");
                     return new GaussMethodResult(
                         false,
-                        "El sistema no tiene solucion unica porque el determinante es cero (matriz singular).",
+                        DescribeSingular(matrixA, vectorB),
                         Array.Empty<double>(),
                         0,
                         aug,
@@ -172,6 +232,8 @@
             }
             return string.Join("\n", rows);
         }
+
+
     }
 
 }
