@@ -20,7 +20,7 @@
     {
         private const double Epsilon = 1e-12;
 
-        public GaussSeidelResult Solve(
+        public GaussSeidelResult Resolver(
             double[,] matrixA,
             double[] vectorB,
             double[] initialValues,
@@ -59,7 +59,7 @@
                 }
             }
 
-            bool isDominant = IsDiagonallyDominant(matrixA, n);
+            bool isDominant = EsDiagonalmenteDominante(matrixA, n);
             double[] x = (double[])initialValues.Clone();
             var iterations = new List<GaussSeidelIteration>();
             var steps = new List<string>();
@@ -69,7 +69,7 @@
             steps.Add("Despeje de ecuaciones:");
             for (int i = 0; i < n; i++)
             {
-                steps.Add(FormatClearedEquation(matrixA, vectorB, i, n, varNames));
+                steps.Add(FormatearEcuacionDespejada(matrixA, vectorB, i, n, varNames));
             }
 
             double maxError = double.MaxValue;
@@ -144,7 +144,7 @@
             );
         }
 
-        public bool IsDiagonallyDominant(double[,] a, int n)
+        public bool EsDiagonalmenteDominante(double[,] a, int n)
         {
             bool atLeastOneStrict = false;
 
@@ -169,7 +169,7 @@
             return atLeastOneStrict;
         }
 
-        public bool ReorderRows(double[,] a, double[] b, int n)
+        public bool ReordenarFilas(double[,] a, double[] b, int n)
         {
             bool changed = false;
 
@@ -201,7 +201,7 @@
             return changed;
         }
 
-        private string FormatClearedEquation(double[,] a, double[] b, int row, int n, string[] varNames)
+        private string FormatearEcuacionDespejada(double[,] a, double[] b, int row, int n, string[] varNames)
         {
             string targetVar = row < varNames.Length ? varNames[row] : $"X{row + 1}";
 
