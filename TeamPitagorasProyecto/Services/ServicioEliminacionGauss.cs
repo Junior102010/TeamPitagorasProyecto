@@ -18,7 +18,6 @@
         {
             int n = b.Length;
 
-            // Caso especial: todos los coeficientes y terminos independientes son 0
             bool todoCero = true;
             for (int i = 0; i < n && todoCero; i++)
             {
@@ -38,8 +37,8 @@
                 aug[i, n] = b[i];
             }
 
-            int rangoA = Rango(aug, n, n);        // solo coeficientes
-            int rangoAumentada = Rango(aug, n, n + 1);  // coeficientes + terminos independientes
+            int rangoA = Rango(aug, n, n);        
+            int rangoAumentada = Rango(aug, n, n + 1);  
 
             if (rangoAumentada > rangoA)
                 return "El sistema no tiene solucion: las ecuaciones se contradicen entre si.";
@@ -92,7 +91,6 @@
 
             var steps = new List<string>();
 
-            // Matriz aumentada [A | b]
             var aug = new double[n, n + 1];
             for (int i = 0; i < n; i++)
             {
@@ -106,7 +104,6 @@
             steps.Add("Se construye la matriz aumentada [A | b].");
             steps.Add($"Matriz inicial:\n{FormatearMatriz(aug, n)}");
 
-            // Fase 1: Eliminacion hacia adelante (con pivoteo parcial)
             double det = 1;
             int sign = 1;
 
@@ -161,7 +158,6 @@
                         aug[row, k] -= factor * aug[col, k];
                     }
 
-                    // Se fuerza a cero el elemento eliminado para evitar ruido numerico
                     aug[row, col] = 0;
 
                     steps.Add($"F{row + 1} = F{row + 1} - ({factor:G6}) * F{col + 1}");
@@ -173,7 +169,6 @@
             det *= sign;
             steps.Add($"Determinante de A: det(A) = {det:G6}");
 
-            // Fase 2: Sustitucion hacia atras
             double[] solution = SustitucionHaciaAtras(aug, n, steps);
 
             return new ResultadoMetodoGauss(
