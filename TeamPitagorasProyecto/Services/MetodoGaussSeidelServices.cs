@@ -65,27 +65,17 @@
             var steps = new List<string>();
             string[] varNames = ["X", "Y", "Z", "W", "V"];
 
-           
+            // 1. Registrar los despejes iniciales (simplificados)
             steps.Add("Despeje de ecuaciones:");
             for (int i = 0; i < n; i++)
             {
-                var terms = new List<string>();
-                for (int j = 0; j < n; j++)
-                {
-                    if (j != i)
-                    {
-                        string vName = j < varNames.Length ? varNames[j] : $"X{j + 1}";
-                        terms.Add($"({matrixA[i, j]:G6})*{vName}");
-                    }
-                }
-                string targetVar = i < varNames.Length ? varNames[i] : $"X{i + 1}";
-                steps.Add($"{targetVar} = [ {vectorB[i]:G6} - ({string.Join(" + ", terms)}) ] / {matrixA[i, i]:G6}");
+                steps.Add(FormatClearedEquation(matrixA, vectorB, i, n, varNames));
             }
 
             double maxError = double.MaxValue;
             int iter = 0;
 
-            
+            // 2. Bucle principal de Gauss-Seidel
             while (maxError >= tolerance && iter < maxIterations)
             {
                 iter++;
@@ -120,6 +110,7 @@
                         );
                     }
 
+                    // Criterio de parada: ||x^(k) - x^(k-1)|| < ε
                     double currentError = Math.Abs(x[i] - oldVal);
                     if (currentError > maxError)
                     {
@@ -127,7 +118,7 @@
                     }
                 }
 
-                steps.Add($"Error máximo en iteración {iter}: {maxError:G6}");
+                steps.Add($"Error máximo en iteración {iter}: {maxError:0.######}");
 
                 iterations.Add(new GaussSeidelIteration(
                     iter,
@@ -139,7 +130,7 @@
             bool converged = maxError < tolerance;
             string? msg = converged
                 ? null
-                : $"No se alcanzó la convergencia después de {maxIterations} iteraciones (error final: {maxError:G6}).";
+                : $"No se alcanzó la convergencia después de {maxIterations} iteraciones (error final: {maxError:0.######}).";
 
             return new GaussSeidelResult(
                 true,
@@ -208,6 +199,52 @@
             }
 
             return changed;
+        }
+
+        private string FormatClearedEquation(double[,] a, double[] b, int row, int n, string[] varNames)
+        {
+            string targetVar = row < varNames.Length ? varNames[row] : $"X{row + 1}";
+
+            double sign = a[row, row] < 0 ? -1.0 : 1.0;
+            double denom = Math.Abs(a[row, row]);
+            double bVal = b[row] * sign;
+
+            var parts = new List<string>();
+
+            if (Math.Abs(bVal) >= Epsilon)
+            {
+                parts.Add($"{bVal:G6}");
+            }
+
+            for (int j = 0; j < n; j++)
+            {
+                if (j == row) continue;
+
+                double coeff = -a[row, j] * sign;
+                if (Math.Abs(coeff) < Epsilon) continue;
+
+                string vName = j < varNames.Length ? varNames[j] : $"X{j + 1}";
+                double absCoeff = Math.Abs(coeff);
+                string coeffText = Math.Abs(absCoeff - 1.0) < Epsilon ? "" : $"{absCoeff:G6}";
+
+                if (parts.Count == 0)
+                {
+                    parts.Add(coeff < 0 ? $"-{coeffText}{vName}" : $"{coeffText}{vName}");
+                }
+                else
+                {
+                    parts.Add(coeff < 0 ? $"- {coeffText}{vName}" : $"+ {coeffText}{vName}");
+                }
+            }
+
+            string numerator = parts.Count > 0 ? string.Join(" ", parts) : "0";
+
+            if (Math.Abs(denom - 1.0) < Epsilon)
+            {
+                return $"{targetVar} = {numerator}";
+            }
+
+            return $"{targetVar} = ({numerator}) / {denom:G6}";
         }
     }
 
