@@ -42,11 +42,9 @@
             var steps = new List<string>();
             string? warning = null;
 
-            // Copias para no modificar lo que escribio el usuario
             var a = (double[,])matrixA.Clone();
             var b = (double[])vectorB.Clone();
 
-            // 1. Evitar ceros en la diagonal (reordenando filas)
             bool hasZeroDiagonal = false;
             for (int i = 0; i < n; i++)
             {
@@ -76,7 +74,6 @@
                 steps.Add("Se reordenaron las filas de A y b para que la diagonal no tenga ceros.");
             }
 
-            // 2. Dominancia diagonal
             bool dominant = IsDiagonallyDominant(a, n);
             steps.Add(dominant
                 ? "La matriz es diagonalmente dominante: la convergencia esta garantizada."
@@ -89,7 +86,6 @@
                     : warning + " Ademas, la matriz no es diagonalmente dominante: Jacobi podria no converger.";
             }
 
-            // 3. Formulas despejadas
             steps.Add("Se despeja cada variable de su ecuacion:");
             for (int i = 0; i < n; i++)
             {
@@ -101,7 +97,6 @@
                 steps.Add($"x{i + 1} = ({b[i]:G6} - {string.Join(" - ", terms)}) / {a[i, i]:G6}");
             }
 
-            // 4. Iteraciones
             var x = (double[])initialValues.Clone();
             steps.Add($"Tolerancia = {tolerance:G6} | Iteraciones maximas = {maxIterations}");
             steps.Add(FormatIteration(0, x, null));
@@ -220,10 +215,6 @@
             return true;
         }
 
-        /// <summary>
-        /// Busca un orden de filas sin ceros en la diagonal (prefiere pivotes grandes).
-        /// Devuelve null si no existe.
-        /// </summary>
         private static int[]? FindRowPermutation(double[,] a, int n)
         {
             var perm = new int[n];
