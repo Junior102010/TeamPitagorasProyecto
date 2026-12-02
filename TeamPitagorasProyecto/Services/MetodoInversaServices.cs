@@ -1,7 +1,7 @@
 ﻿namespace TeamPitagorasProyecto.Services
 {
 
-    public record InverseMethodResult(
+    public record MetodoInversaResultado(
         bool Success,
         string? ErrorMessage,
         double[] Solution,
@@ -14,13 +14,13 @@
     {
         private const double Epsilon = 1e-12;
 
-        public InverseMethodResult Solve(double[,] matrixA, double[] vectorB)
+        public MetodoInversaResultado Resolver(double[,] matrixA, double[] vectorB)
         {
             int n = vectorB.Length;
 
             if (matrixA.GetLength(0) != n || matrixA.GetLength(1) != n || n < 2)
             {
-                return new InverseMethodResult(
+                return new MetodoInversaResultado(
                     false,
                     "La matriz A debe ser cuadrada y coincidir con el tamano del vector b.",
                     Array.Empty<double>(),
@@ -31,12 +31,12 @@
             }
 
             var steps = new List<string>();
-            double det = CalculateDeterminant((double[,])matrixA.Clone(), n);
+            double det = CalcularDeterminante((double[,])matrixA.Clone(), n);
             steps.Add($"Determinante de A: det(A) = {det:G6}");
 
             if (Math.Abs(det) < Epsilon)
             {
-                return new InverseMethodResult(
+                return new MetodoInversaResultado(
                     false,
                     "El sistema no tiene solucion unica porque el determinante es cero (matriz singular).",
                     Array.Empty<double>(),
@@ -46,10 +46,10 @@
                 );
             }
 
-            double[,] inverse = InvertMatrix(matrixA, n, steps);
-            double[] solution = MultiplyMatrixVector(inverse, vectorB, n, steps);
+            double[,] inverse = InvertirMatriz(matrixA, n, steps);
+            double[] solution = MultiplicarMatrizVector(inverse, vectorB, n, steps);
 
-            return new InverseMethodResult(
+            return new MetodoInversaResultado(
                 true,
                 null,
                 solution,
@@ -59,7 +59,7 @@
             );
         }
 
-        private double CalculateDeterminant(double[,] m, int n)
+        private double CalcularDeterminante(double[,] m, int n)
         {
             double det = 1;
             int sign = 1;
@@ -109,7 +109,7 @@
             return det * sign;
         }
 
-        private double[,] InvertMatrix(double[,] a, int n, List<string> steps)
+        private double[,] InvertirMatriz(double[,] a, int n, List<string> steps)
         {
             var aug = new double[n, 2 * n];
 
@@ -175,11 +175,11 @@
                 }
             }
 
-            steps.Add($"Matriz inversa A^-1:\n{FormatMatrix(inv, n)}");
+            steps.Add($"Matriz inversa A^-1:\n{FormatearMatriz(inv, n)}");
             return inv;
         }
 
-        private double[] MultiplyMatrixVector(double[,] inv, double[] b, int n, List<string> steps)
+        private double[] MultiplicarMatrizVector(double[,] inv, double[] b, int n, List<string> steps)
         {
             var x = new double[n];
             steps.Add("Calculo de X = A^-1 * b:");
@@ -200,7 +200,7 @@
             return x;
         }
 
-        private string FormatMatrix(double[,] m, int n)
+        private string FormatearMatriz(double[,] m, int n)
         {
             var rows = new List<string>();
             for (int i = 0; i < n; i++)
@@ -216,5 +216,5 @@
             return string.Join("\n", rows);
         }
     }
-    
+
 }
