@@ -7,15 +7,8 @@
 <PageTitle>LineMath - Método de Gauss-Seidel</PageTitle>
 
 <div class="linemath-page">
-    <header class="linemath-topbar">
-        <a href="/" class="brand-link">
-            <span class="brand-mark">x</span>
-            <span class="brand-name">LineMath</span>
-        </a>
-    </header>
-
     <main class="linemath-container">
-        <div class="header-bar">
+        <div class="title-row">
             <div class="title-left">
                 <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
                     <span>‹</span>
@@ -24,19 +17,9 @@
                 <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
             </div>
 
-            <div class="size-control">
-                <span class="size-label">Variables (n):</span>
-                <div class="size-selector">
-                    @foreach (var size in AvailableSizes)
-                    {
-                        <button type="button"
-                                class="size-btn @(variableCount == size ? "active" : "")"
-                                @onclick="() => ChangeSize(size)">
-                            @size
-                        </button>
-                    }
-                </div>
-            </div>
+            <button type="button" class="solve-btn" @onclick="SolveSystem">
+                Resolver ecuación
+            </button>
         </div>
 
         @if (showHelp)
@@ -46,385 +29,232 @@
             </div>
         }
 
-        <div class="workspace-grid">
-            <div class="left-panel">
-                <div class="card-panel">
-                    <div class="dominance-banner @(isCurrentlyDominant ? "dominant-ok" : "dominant-warn")">
-                        <div class="dominance-text">
-                            <span class="status-dot @(isCurrentlyDominant ? "dot-ok" : "dot-warn")"></span>
-                            <span>
-                                <strong>Diagonal Dominante:</strong>
-                                @(isCurrentlyDominant ? "Sí (Convergencia asegurada)" : "No (Puede no converger)")
-                            </span>
+        <section class="step-block">
+            <div class="step-label">1. Selecciona el número de variables:</div>
+            <div class="size-selector">
+                @foreach (var size in AvailableSizes)
+                {
+                    <button type="button"
+                            class="size-btn @(variableCount == size ? "active" : "")"
+                            @onclick="() => ChangeSize(size)">
+                        @size
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="step-block">
+            <div class="step-label">2. Ingresa la matriz del coeficiente [A], el vector [b] y los valores iniciales x⁽⁰⁾:</div>
+
+            <div class="dominance-banner @(isCurrentlyDominant ? "dominant-ok" : "dominant-warn")">
+                <div class="dominance-text">
+                    <span class="status-dot @(isCurrentlyDominant ? "dot-ok" : "dot-warn")"></span>
+                    <span>
+                        <strong>Diagonal Dominante:</strong>
+                        @(isCurrentlyDominant ? "Sí (Convergencia asegurada)" : "No (Puede no converger)")
+                    </span>
+                </div>
+
+                <div class="dominance-actions">
+                    <button type="button" class="reorder-btn" @onclick="ReorderMatrixRows">
+                        Reordenar filas
+                    </button>
+                    <button type="button" class="clear-btn" @onclick="() => InitializeSystem(variableCount)">
+                        Limpiar
+                    </button>
+                </div>
+            </div>
+
+            <div class="system-workspace">
+                <div class="block">
+                    <div class="block-title">Matriz de Coeficiente [A]</div>
+                    <div class="matrix-box">
+                        <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int j = 0; j < variableCount; j++)
+                            {
+                                <div class="var-label">@GetVariableName(j)</div>
+                            }
                         </div>
 
-                        <button type="button" class="reorder-btn" @onclick="ReorderMatrixRows">
-                            Reordenar filas
-                        </button>
-                    </div>
-
-                    <div class="system-workspace">
-                        <div class="matrix-section">
-                            <div class="section-caption">Matriz [A]</div>
-                            <div class="matrix-box">
-                                <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 60px);">
-                                    @for (int j = 0; j < variableCount; j++)
-                                    {
-                                        <div class="var-label">@GetVariableName(j)</div>
-                                    }
-                                </div>
-
-                                <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 60px);">
-                                    @for (int i = 0; i < variableCount; i++)
-                                    {
-                                        int row = i;
-                                        for (int j = 0; j < variableCount; j++)
-                                        {
-                                            int col = j;
-                                            <input type="number"
-                                                   step="any"
-                                                   class="cell-input"
-                                                   placeholder="0"
-                                                   value="@FormatInput(matrixA[row, col])"
-                                                   @onchange="@(e => OnMatrixInput(row, col, e.Value?.ToString()))" />
-                                        }
-                                    }
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="equals-sign">=</div>
-
-                        <div class="vector-section">
-                            <div class="section-caption">Vector [b]</div>
-                            <div class="vector-box">
-                                <div class="var-label">b</div>
-                                @for (int i = 0; i < variableCount; i++)
+                        <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int i = 0; i < variableCount; i++)
+                            {
+                                int row = i;
+                                for (int j = 0; j < variableCount; j++)
                                 {
-                                    int row = i;
+                                    int col = j;
                                     <input type="number"
                                            step="any"
                                            class="cell-input"
                                            placeholder="0"
-                                           value="@FormatInput(vectorB[row])"
-                                           @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                                           value="@FormatInput(matrixA[row, col])"
+                                           @onchange="@(e => OnMatrixInput(row, col, e.Value?.ToString()))" />
                                 }
-                            </div>
-                        </div>
-
-                        <div class="vector-section">
-                            <div class="section-caption">Inicial</div>
-                            <div class="vector-box initial-box">
-                                <div class="var-label">x⁽⁰⁾</div>
-                                @for (int i = 0; i < variableCount; i++)
-                                {
-                                    int row = i;
-                                    <input type="number"
-                                           step="any"
-                                           class="cell-input"
-                                           value="@FormatInitialInput(initialValues[row])"
-                                           @onchange="@(e => OnInitialInput(row, e.Value?.ToString()))" />
-                                }
-                            </div>
+                            }
                         </div>
                     </div>
+                </div>
 
-                    <div class="params-bar">
-                        <div class="param-item">
-                            <label for="tol-input">Tolerancia (ε):</label>
-                            <input id="tol-input"
-                                   type="number"
+                <div class="equals-sign">=</div>
+
+                <div class="block">
+                    <div class="block-title">Vector [b]</div>
+                    <div class="vector-box">
+                        <div class="var-label">b</div>
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            <input type="number"
                                    step="any"
-                                   class="cell-input param-input"
-                                   @bind="tolerance" />
-                        </div>
+                                   class="cell-input"
+                                   placeholder="0"
+                                   value="@FormatInput(vectorB[row])"
+                                   @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                        }
+                    </div>
+                </div>
 
-                        <div class="param-item">
-                            <label for="max-iter-input">Máx. iteraciones:</label>
-                            <input id="max-iter-input"
-                                   type="number"
-                                   min="1"
-                                   class="cell-input param-input"
-                                   @bind="maxIterations" />
-                        </div>
-
-                        <button type="button" class="clear-btn" @onclick="() => InitializeSystem(variableCount)">
-                            Limpiar
-                        </button>
+                <div class="block">
+                    <div class="block-title">Inicial x⁽⁰⁾</div>
+                    <div class="vector-box initial-box">
+                        <div class="var-label">x⁽⁰⁾</div>
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            <input type="number"
+                                   step="any"
+                                   class="cell-input"
+                                   value="@FormatInitialInput(initialValues[row])"
+                                   @onchange="@(e => OnInitialInput(row, e.Value?.ToString()))" />
+                        }
                     </div>
                 </div>
             </div>
+        </section>
 
-            <aside class="right-panel">
-                <div class="card-panel result-card">
-                    <button type="button" class="solve-btn" @onclick="SolveSystem">
-                        Resolver por Gauss-Seidel
-                    </button>
+        <section class="step-block">
+            <div class="step-label">3. Configura los parámetros de parada:</div>
+            <div class="params-row">
+                <label class="param">
+                    <span>Tolerancia (ε):</span>
+                    <input id="tol-input"
+                           type="number"
+                           step="any"
+                           class="cell-input param-input"
+                           @bind="tolerance" />
+                </label>
 
-                    <div class="result-divider"></div>
+                <label class="param">
+                    <span>Máx. iteraciones:</span>
+                    <input id="max-iter-input"
+                           type="number"
+                           min="1"
+                           class="cell-input param-input"
+                           @bind="maxIterations" />
+                </label>
+            </div>
+        </section>
 
-                    <div class="result-title">Resultados (x⁽ᵏ⁾)</div>
+        <section class="result-section">
+            <div class="result-title">Resultado</div>
 
-                    <div class="results-list">
-                        @for (int i = 0; i < variableCount; i++)
-                        {
-                            <div class="result-row">
-                                <span class="res-var">@GetVariableName(i)</span>
-                                <span class="res-eq">=</span>
-                                <span class="res-val">@GetSolutionDisplay(i)</span>
-                            </div>
-                        }
-                    </div>
-
-                    @if (lastResult is not null && lastResult.Success)
+            <div class="result-bar">
+                <div class="result-pills">
+                    @for (int i = 0; i < variableCount; i++)
                     {
-                        <div class="convergence-badge @(lastResult.Converged ? "conv-ok" : "conv-warn")">
-                            <span class="status-dot @(lastResult.Converged ? "dot-ok" : "dot-warn")"></span>
-                            <span>
-                                @(lastResult.Converged
-                                    ? $"Convergió en {lastResult.TotalIterations} iteraciones"
-                                    : $"Límite alcanzado ({lastResult.TotalIterations} iter.)")
-                            </span>
-                        </div>
+                        string varName = GetVariableName(i);
+                        string valText = GetSolutionDisplay(i);
+                        <span class="result-pill">@varName = @valText</span>
+                        @if (i < variableCount - 1)
+                        {
+                            <span class="pill-divider">|</span>
+                        }
+                    }
+                </div>
 
-                        <button type="button" class="table-toggle-btn" @onclick="ToggleTable">
-                            <span>@(showTable ? "Ocultar" : "Ver") tabla de iteraciones (@lastResult.TotalIterations)</span>
+                @if (lastResult is not null && lastResult.Success)
+                {
+                    <div class="result-actions">
+                        <button type="button" class="procedure-toggle" @onclick="ToggleTable">
+                            <span>@(showTable ? "Ocultar" : "Ver") tabla (@lastResult.TotalIterations)</span>
                             <span class="chevron @(showTable ? "open" : "")">⌄</span>
                         </button>
 
-                        <button type="button" class="table-toggle-btn" @onclick="ToggleProcedure">
-                            <span>@(showProcedure ? "Ocultar" : "Ver") procedimiento paso a paso</span>
+                        <button type="button" class="procedure-toggle" @onclick="ToggleProcedure">
+                            <span>@(showProcedure ? "Ocultar" : "Ver") procedimiento</span>
                             <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
                         </button>
-                    }
-                    else
-                    {
-                        <div class="criteria-hint">
-                            Criterio: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| &lt; ε
-                        </div>
-                    }
+                    </div>
+                }
+            </div>
 
-                    @if (!string.IsNullOrWhiteSpace(errorMessage))
-                    {
-                        <div class="error-box">@errorMessage</div>
-                    }
+            @if (lastResult is not null && lastResult.Success)
+            {
+                <div class="@(lastResult.Converged ? "ok-box" : "warn-box")">
+                    @(lastResult.Converged
+                        ? $"Convergió en {lastResult.TotalIterations} iteraciones (criterio: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| < ε)."
+                        : $"Límite alcanzado ({lastResult.TotalIterations} iteraciones; criterio: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| < ε).")
                 </div>
-            </aside>
-        </div>
+            }
 
-        @if (showTable && lastResult is not null && lastResult.Iterations.Count > 0)
-        {
-            <section class="card-panel table-panel">
-                <div class="table-header">
-                    <span>Tabla de iteraciones</span>
-                    <span class="criteria-hint">Criterio de parada: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| &lt; ε</span>
-                </div>
-                <div class="table-wrapper">
-                    <table class="iterations-table">
-                        <thead>
-                            <tr>
-                                <th>Iteración (k)</th>
-                                @for (int j = 0; j < variableCount; j++)
-                                {
-                                    <th>@GetVariableName(j)</th>
-                                }
-                                <th>Error ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾||</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in lastResult.Iterations)
-                            {
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="error-box">@errorMessage</div>
+            }
+
+            @if (showTable && lastResult is not null && lastResult.Iterations.Count > 0)
+            {
+                <div class="procedure-panel table-panel">
+                    <div class="table-header">
+                        <span>Tabla de iteraciones</span>
+                        <span class="criteria-hint">Criterio de parada: ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾|| &lt; ε</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="iterations-table">
+                            <thead>
                                 <tr>
-                                    <td>@item.Iteration</td>
-                                    @for (int j = 0; j < item.Values.Length; j++)
+                                    <th>Iteración (k)</th>
+                                    @for (int j = 0; j < variableCount; j++)
                                     {
-                                        <td>@item.Values[j].ToString("F4")</td>
+                                        <th>@GetVariableName(j)</th>
                                     }
-                                    <td>@item.MaxError.ToString("G6")</td>
+                                    <th>Error ||x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾||</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in lastResult.Iterations)
+                                {
+                                    <tr>
+                                        <td>@item.Iteration</td>
+                                        @for (int j = 0; j < item.Values.Length; j++)
+                                        {
+                                            <td>@item.Values[j].ToString("F4")</td>
+                                        }
+                                        <td>@item.MaxError.ToString("G6")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </section>
-        }
+            }
 
-        @if (showProcedure && lastResult is not null && lastResult.Steps.Count > 0)
-        {
-            <section class="card-panel table-panel">
-                <div class="table-header">
-                    <span>Procedimiento paso a paso</span>
-                </div>
-                <div class="procedure-box">
+            @if (showProcedure && lastResult is not null && lastResult.Steps.Count > 0)
+            {
+                <div class="procedure-panel procedure-scroll">
                     @foreach (var step in lastResult.Steps)
                     {
                         <pre class="step-line">@step</pre>
                     }
                 </div>
-            </section>
-        }
+            }
+        </section>
     </main>
 </div>
 
 <style>
-    
-    article.content {
-        padding: 0 !important;
-    }
-
-    main > .top-row {
-        display: none !important;
-    }
-
-    .linemath-page {
-        min-height: 100vh;
-        width: 100%;
-        background-color: #c5e2d8;
-        color: #162b25;
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    }
-
-    .linemath-topbar {
-        background-color: #091d16;
-        padding: 10px 28px;
-        display: flex;
-        align-items: center;
-    }
-
-    .brand-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-        color: #1da876;
-    }
-
-    .brand-mark {
-        font-size: 1.6rem;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .brand-name {
-        font-family: 'Brush Script MT', 'Segoe Script', cursive;
-        font-size: 1.65rem;
-        color: #21b882;
-    }
-
     .linemath-container {
-        max-width: 1060px;
-        margin: 0 auto;
-        padding: 20px 20px 40px;
-    }
-
-    .header-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-    }
-
-    .title-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .back-btn {
-        background: transparent;
-        border: none;
-        color: #114b3a;
-        font-size: 2rem;
-        line-height: 1;
-        cursor: pointer;
-        padding: 0 4px;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.65rem;
-        font-weight: 700;
-        color: #132a23;
-    }
-
-    .help-btn {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        border: 1.5px solid #2d5a4c;
-        background: transparent;
-        color: #2d5a4c;
-        font-size: 0.8rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .size-control {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        background-color: rgba(255, 255, 255, 0.45);
-        padding: 6px 12px;
-        border-radius: 8px;
-        border: 1px solid #9ec5b8;
-    }
-
-    .size-label {
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: #132a23;
-    }
-
-    .size-selector {
-        display: flex;
-        gap: 6px;
-    }
-
-    .size-btn {
-        width: 30px;
-        height: 30px;
-        border: none;
-        border-radius: 6px;
-        background-color: #9ec5b8;
-        color: #15362c;
-        font-weight: 700;
-        font-size: 0.9rem;
-        cursor: pointer;
-        transition: all 0.15s ease;
-    }
-
-        .size-btn.active {
-            background-color: #0b5c46;
-            color: #ffffff;
-        }
-
-    .info-banner {
-        background-color: #e6f4ee;
-        border-left: 4px solid #0b5c46;
-        padding: 10px 14px;
-        border-radius: 6px;
-        margin-bottom: 16px;
-        font-size: 0.88rem;
-    }
-
-    .workspace-grid {
-        display: grid;
-        grid-template-columns: 1fr 310px;
-        gap: 20px;
-        align-items: start;
-    }
-
-    .card-panel {
-        background-color: #eef7f3;
-        border: 1px solid #a9cfc2;
-        border-radius: 12px;
-        padding: 18px;
-        box-shadow: 0 3px 10px rgba(10, 40, 30, 0.06);
+        max-width: 920px;
     }
 
     .dominance-banner {
@@ -433,23 +263,29 @@
         justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
-        padding: 8px 12px;
+        padding: 8px 14px;
         border-radius: 8px;
         margin-bottom: 16px;
-        font-size: 0.85rem;
-        border: 1px solid #9ec5b8;
+        font-size: 0.88rem;
+        border: 1px solid var(--lm-primary-soft);
     }
 
     .dominant-ok {
-        background-color: #d8efe6;
+        background-color: var(--lm-ok-soft-bg);
     }
 
     .dominant-warn {
-        background-color: #f6f1dc;
-        border-color: #d6c58b;
+        background-color: var(--lm-warn-soft-bg);
+        border-color: var(--lm-warn-soft-border);
     }
 
     .dominance-text {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .dominance-actions {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -464,283 +300,99 @@
     }
 
     .dot-ok {
-        background-color: #0b5c46;
+        background-color: var(--lm-primary);
     }
 
     .dot-warn {
-        background-color: #c27803;
+        background-color: var(--lm-warn-dot);
     }
 
-    .reorder-btn {
-        background-color: #ffffff;
-        color: #132a23;
-        border: 1px solid #8aa99e;
+    .reorder-btn,
+    .clear-btn {
+        background-color: var(--lm-bg-white);
+        color: var(--lm-text-dark);
+        border: 1px solid var(--lm-border-input);
         border-radius: 6px;
         padding: 5px 12px;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 600;
         cursor: pointer;
-    }
-
-        .reorder-btn:hover {
-            border-color: #0b5c46;
-            background-color: #e6f4ee;
-        }
-
-    .system-workspace {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        flex-wrap: wrap;
-        padding: 6px 0 16px;
-    }
-
-    .matrix-section,
-    .vector-section {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .section-caption {
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: #2d5a4c;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
-
-    .matrix-box,
-    .vector-box {
-        border: 2px solid #0b5c46;
-        border-radius: 8px;
-        padding: 10px 12px 12px;
-        background-color: #ffffff;
-    }
-
-    .vector-box {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .initial-box {
-        border-style: dashed;
-        background-color: #f8fbfa;
-    }
-
-    .var-columns {
-        display: grid;
-        gap: 8px;
-        margin-bottom: 6px;
-        text-align: center;
-    }
-
-    .var-label {
-        font-weight: 700;
-        font-size: 0.85rem;
-        color: #0b5c46;
-    }
-
-    .matrix-grid {
-        display: grid;
-        gap: 8px;
-    }
-
-    .equals-sign {
-        font-size: 1.3rem;
-        font-weight: 700;
-        color: #132a23;
-        margin-top: 22px;
-    }
-
-    .cell-input {
-        width: 60px;
-        height: 34px;
-        background-color: #edf5f1;
-        border: 1px solid #9ec5b8;
-        border-radius: 6px;
-        text-align: center;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #132a23;
-        outline: none;
-    }
-
-        .cell-input:focus {
-            border-color: #0b5c46;
-            background-color: #ffffff;
-            box-shadow: 0 0 0 2px rgba(11, 92, 70, 0.15);
-        }
-
-    .params-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-        flex-wrap: wrap;
-        border-top: 1px solid #c5e2d8;
-        padding-top: 14px;
-        margin-top: 4px;
-    }
-
-    .param-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.86rem;
-        font-weight: 600;
-    }
-
-    .param-input {
-        width: 82px;
     }
 
     .clear-btn {
         background: transparent;
-        color: #2d5a4c;
-        border: 1px solid #8aa99e;
-        border-radius: 6px;
-        padding: 6px 12px;
-        font-size: 0.84rem;
-        font-weight: 600;
-        cursor: pointer;
+        color: var(--lm-text-muted);
     }
 
-        .clear-btn:hover {
-            background-color: #dfece7;
-            color: #132a23;
-        }
+    .reorder-btn:hover {
+        border-color: var(--lm-primary);
+        background-color: var(--lm-bg-info);
+    }
 
-    .result-card {
+    .clear-btn:hover {
+        background-color: var(--lm-bg-input);
+        color: var(--lm-text-dark);
+    }
+
+    .system-workspace {
+        align-items: flex-start;
+        margin-top: 14px;
+    }
+
+    .block {
         display: flex;
         flex-direction: column;
+        align-items: center;
         gap: 10px;
     }
 
-    .solve-btn {
-        width: 100%;
-        background-color: #0b5c46;
-        color: #ffffff;
-        border: none;
-        border-radius: 8px;
-        padding: 12px 16px;
-        font-size: 0.95rem;
+    .block-title {
         font-weight: 700;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-    }
-
-        .solve-btn:hover {
-            background-color: #084736;
-        }
-
-    .result-divider {
-        height: 1px;
-        background-color: #c5e2d8;
-    }
-
-    .result-title {
-        font-weight: 700;
-        font-size: 0.95rem;
-        color: #0b5c46;
+        font-size: 0.98rem;
+        color: var(--lm-text-dark);
         text-align: center;
     }
 
-    .results-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+    .vector-box {
+        padding: 14px 20px 20px;
     }
 
-    .result-row {
+        .vector-box .var-label {
+            margin-bottom: -2px;
+        }
+
+    .initial-box {
+        border-style: dashed;
+    }
+
+    .equals-sign {
+        align-self: center;
+        padding-top: 30px;
+    }
+
+    .params-row {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+
+    .param {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        background-color: #0a6c52;
-        color: #ffffff;
-        padding: 8px 14px;
-        border-radius: 7px;
-        font-family: Consolas, 'Courier New', monospace;
+        gap: 10px;
+        font-weight: 600;
         font-size: 0.95rem;
-        font-weight: 600;
     }
 
-    .res-eq {
-        opacity: 0.65;
+    .param-input {
+        width: 110px;
     }
 
-    .convergence-badge {
+    .result-actions {
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: 6px;
-        font-size: 0.84rem;
-        font-weight: 600;
-        padding: 6px 10px;
-        border-radius: 6px;
-    }
-
-    .conv-ok {
-        background-color: #d8efe6;
-        color: #0b5c46;
-    }
-
-    .conv-warn {
-        background-color: #f6f1dc;
-        color: #9b5a00;
-    }
-
-    .table-toggle-btn {
-        width: 100%;
-        background-color: #ffffff;
-        border: 1px solid #0b5c46;
-        color: #0b5c46;
-        border-radius: 7px;
-        padding: 8px 12px;
-        font-weight: 700;
-        font-size: 0.85rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        cursor: pointer;
-    }
-
-        .table-toggle-btn:hover {
-            background-color: #e6f4ee;
-        }
-
-    .chevron {
-        font-size: 1.1rem;
-        transition: transform 0.2s ease;
-    }
-
-        .chevron.open {
-            transform: rotate(180deg);
-        }
-
-    .criteria-hint {
-        font-size: 0.8rem;
-        color: #2d5a4c;
-        text-align: center;
-    }
-
-    .error-box {
-        background-color: #fde8e8;
-        color: #9b1c1c;
-        border: 1px solid #f8b4b4;
-        border-radius: 7px;
-        padding: 8px 10px;
-        font-size: 0.84rem;
-        font-weight: 600;
-    }
-
-    .table-panel {
-        margin-top: 20px;
+        gap: 18px;
+        flex-wrap: wrap;
     }
 
     .table-header {
@@ -749,9 +401,14 @@
         justify-content: space-between;
         margin-bottom: 12px;
         font-weight: 700;
-        color: #0b5c46;
+        color: var(--lm-primary);
         flex-wrap: wrap;
         gap: 8px;
+    }
+
+    .criteria-hint {
+        font-size: 0.82rem;
+        color: var(--lm-text-muted);
     }
 
     .table-wrapper {
@@ -766,47 +423,25 @@
     }
 
         .iterations-table th {
-            background-color: #0b5c46;
-            color: #ffffff;
+            background-color: var(--lm-primary);
+            color: var(--lm-text-on-primary);
             padding: 9px 12px;
             font-weight: 600;
         }
 
         .iterations-table td {
             padding: 7px 12px;
-            border-bottom: 1px solid #d5e6df;
-            font-family: Consolas, 'Courier New', monospace;
+            border-bottom: 1px solid var(--lm-border-table);
+            font-family: var(--lm-font-mono);
         }
 
         .iterations-table tbody tr:nth-child(even) {
-            background-color: #e4f1ec;
+            background-color: var(--lm-bg-table-alt);
         }
 
-    .procedure-box {
-        max-height: 360px;
-        overflow-y: auto;
-        background-color: #ffffff;
-        border: 1px solid #c5e2d8;
-        border-radius: 8px;
-        padding: 14px;
-    }
-
-    .step-line {
-        margin: 0 0 6px;
-        white-space: pre-wrap;
-        font-family: Consolas, 'Courier New', monospace;
-        font-size: 0.85rem;
-        color: #132a23;
-    }
-
-        .step-line:last-child {
-            margin-bottom: 0;
-        }
-
-    @@media (max-width: 860px) {
-        .workspace-grid {
-            grid-template-columns: 1fr;
-        }
+    .procedure-scroll {
+        max-height: 480px;
+        overflow: auto;
     }
 </style>
 
@@ -946,6 +581,6 @@
 
     private void GoBack()
     {
-        Nav.NavigateTo("/");
+        Nav.NavigateTo("/menu");
     }
 }
