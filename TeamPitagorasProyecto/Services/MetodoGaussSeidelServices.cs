@@ -65,7 +65,6 @@
             var steps = new List<string>();
             string[] varNames = ["X", "Y", "Z", "W", "V"];
 
-            // 1. Registrar los despejes iniciales (simplificados)
             steps.Add("Despeje de ecuaciones:");
             for (int i = 0; i < n; i++)
             {
@@ -75,7 +74,6 @@
             double maxError = double.MaxValue;
             int iter = 0;
 
-            // 2. Bucle principal de Gauss-Seidel
             while (maxError >= tolerance && iter < maxIterations)
             {
                 iter++;
@@ -110,7 +108,6 @@
                         );
                     }
 
-                    // Criterio de parada: ||x^(k) - x^(k-1)|| < ε
                     double currentError = Math.Abs(x[i] - oldVal);
                     if (currentError > maxError)
                     {
