@@ -1,7 +1,7 @@
 ﻿@page "/Eliminacion-gauss"
 @rendermode InteractiveServer
 @using TeamPitagorasProyecto.Services
-@inject EliminacionGaussService EliminacionGaussService
+@inject ServicioEliminacionGauss ServicioEliminacionGauss
 @inject NavigationManager Nav
 
 <PageTitle>LineMath - Eliminación de Gauss</PageTitle>
@@ -10,14 +10,14 @@
     <main class="linemath-container">
         <div class="title-row">
             <div class="title-left">
-                <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
+                <button type="button" class="back-btn" @onclick="Volver" aria-label="Volver">
                     <span>‹</span>
                 </button>
                 <h1 class="page-title">Eliminación de Gauss</h1>
-                <button type="button" class="help-btn" @onclick="ToggleHelp" title="Información del método">?</button>
+                <button type="button" class="help-btn" @onclick="AlternarAyuda" title="Información del método">?</button>
             </div>
 
-            <button type="button" class="solve-btn" @onclick="SolveSystem">
+            <button type="button" class="solve-btn" @onclick="ResolverSistema">
                 Resolver ecuación
             </button>
         </div>
@@ -36,7 +36,7 @@
                 {
                     <button type="button"
                             class="size-btn @(variableCount == size ? "active" : "")"
-                            @onclick="() => ChangeSize(size)">
+                            @onclick="() => CambiarTamano(size)">
                         @size
                     </button>
                 }
@@ -62,7 +62,7 @@
                                 {
                                     <button type="button"
                                             class="sign-btn"
-                                            @onclick="() => ToggleSign(row, col)"
+                                            @onclick="() => AlternarSigno(row, col)"
                                             aria-label="Cambiar signo">
                                         @(neg[row, col] ? "−" : "+")
                                     </button>
@@ -72,9 +72,9 @@
                                        step="any"
                                        placeholder="0"
                                        class="cell-input"
-                                       value="@FormatInput(coef[row, col])"
-                                       @onchange="@(e => OnCoefInput(row, col, e.Value?.ToString()))" />
-                                <span class="var-name">@GetVariableName(col)</span>
+                                       value="@FormatearEntrada(coef[row, col])"
+                                       @onchange="@(e => AlCambiarCoeficiente(row, col, e.Value?.ToString()))" />
+                                <span class="var-name">@ObtenerNombreVariable(col)</span>
                             }
 
                             <span class="equals-sign">=</span>
@@ -84,8 +84,8 @@
                                        step="any"
                                        placeholder="0"
                                        class="cell-input"
-                                       value="@FormatInput(vectorB[row])"
-                                       @onchange="@(e => OnVectorInput(row, e.Value?.ToString()))" />
+                                       value="@FormatearEntrada(vectorB[row])"
+                                       @onchange="@(e => AlCambiarVector(row, e.Value?.ToString()))" />
                             </div>
                         </div>
                     }
@@ -100,8 +100,8 @@
                 <div class="result-pills">
                     @for (int i = 0; i < variableCount; i++)
                     {
-                        string varName = GetVariableName(i);
-                        string valText = GetSolutionDisplay(i);
+                        string varName = ObtenerNombreVariable(i);
+                        string valText = ObtenerMostrarSolucion(i);
                         <span class="result-pill">@varName = @valText</span>
                         @if (i < variableCount - 1)
                         {
@@ -110,7 +110,7 @@
                     }
                 </div>
 
-                <button type="button" class="procedure-toggle" @onclick="ToggleProcedure">
+                <button type="button" class="procedure-toggle" @onclick="AlternarProcedimiento">
                     <span>Ver procedimiento</span>
                     <span class="chevron @(showProcedure ? "open" : "")">⌄</span>
                 </button>
@@ -269,23 +269,23 @@
     private bool[,] neg = new bool[3, 3];
     private double[] vectorB = new double[3];
 
-    private GaussMethodResult? lastResult;
+    private ResultadoMetodoGauss? lastResult;
     private string? errorMessage;
     private bool showProcedure;
     private bool showHelp;
 
     protected override void OnInitialized()
     {
-        InitializeSystem(3);
+        InicializarSistema(3);
     }
 
-    private void ChangeSize(int newSize)
+    private void CambiarTamano(int nuevoTamano)
     {
-        variableCount = newSize;
-        InitializeSystem(newSize);
+        variableCount = nuevoTamano;
+        InicializarSistema(nuevoTamano);
     }
 
-    private void InitializeSystem(int n)
+    private void InicializarSistema(int n)
     {
         coef = new double[n, n];
         neg = new bool[n, n];
@@ -295,19 +295,19 @@
         showProcedure = false;
     }
 
-    private string GetVariableName(int index)
+    private string ObtenerNombreVariable(int index)
     {
         return index < VariableLabels.Length ? VariableLabels[index] : $"X{index + 1}";
     }
 
-    private string FormatInput(double value)
+    private string FormatearEntrada(double value)
     {
         return value == 0 ? string.Empty : value.ToString("G");
     }
 
-    private void OnCoefInput(int row, int col, string? raw)
+    private void AlCambiarCoeficiente(int row, int col, string? raw)
     {
-        double value = ParseDouble(raw);
+        double value = ConvertirADouble(raw);
 
         if (col == 0)
         {
@@ -323,17 +323,17 @@
         coef[row, col] = Math.Abs(value);
     }
 
-    private void OnVectorInput(int row, string? raw)
+    private void AlCambiarVector(int row, string? raw)
     {
-        vectorB[row] = ParseDouble(raw);
+        vectorB[row] = ConvertirADouble(raw);
     }
 
-    private void ToggleSign(int row, int col)
+    private void AlternarSigno(int row, int col)
     {
         neg[row, col] = !neg[row, col];
     }
 
-    private double[,] BuildMatrixA()
+    private double[,] ConstruirMatrizA()
     {
         var a = new double[variableCount, variableCount];
         for (int i = 0; i < variableCount; i++)
@@ -346,7 +346,7 @@
         return a;
     }
 
-    private double ParseDouble(string? raw)
+    private double ConvertirADouble(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
             return 0;
@@ -360,27 +360,27 @@
         return 0;
     }
 
-    private void SolveSystem()
+    private void ResolverSistema()
     {
         errorMessage = null;
-        var result = EliminacionGaussService.Solve(BuildMatrixA(), vectorB);
+        var result = ServicioEliminacionGauss.Resolver(ConstruirMatrizA(), vectorB);
         lastResult = result;
 
         if (!result.Success)
         {
             errorMessage = result.ErrorMessage;
         }
-        ClearInputs();
-        
+        LimpiarEntradas();
+
     }
-    private void ClearInputs()
+    private void LimpiarEntradas()
     {
         coef = new double[variableCount, variableCount];
         neg = new bool[variableCount, variableCount];
         vectorB = new double[variableCount];
     }
 
-    private string GetSolutionDisplay(int index)
+    private string ObtenerMostrarSolucion(int index)
     {
         if (lastResult is null || !lastResult.Success || index >= lastResult.Solution.Length)
             return "?";
@@ -388,17 +388,17 @@
         return lastResult.Solution[index].ToString("G6");
     }
 
-    private void ToggleProcedure()
+    private void AlternarProcedimiento()
     {
         showProcedure = !showProcedure;
     }
 
-    private void ToggleHelp()
+    private void AlternarAyuda()
     {
         showHelp = !showHelp;
     }
 
-    private void GoBack()
+    private void Volver()
     {
         Nav.NavigateTo("/menu");
     }
