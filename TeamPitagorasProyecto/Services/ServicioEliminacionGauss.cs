@@ -1,7 +1,7 @@
 ﻿namespace TeamPitagorasProyecto.Services
 {
 
-    public record GaussMethodResult(
+    public record ResultadoMetodoGauss(
         bool Success,
         string? ErrorMessage,
         double[] Solution,
@@ -10,11 +10,11 @@
         List<string> Steps
     );
 
-    public class EliminacionGaussService
+    public class ServicioEliminacionGauss
     {
         private const double Epsilon = 1e-12;
 
-        private string DescribeSingular(double[,] a, double[] b)
+        private string DescribirSingular(double[,] a, double[] b)
         {
             int n = b.Length;
 
@@ -38,16 +38,16 @@
                 aug[i, n] = b[i];
             }
 
-            int rankA = Rank(aug, n, n);        // solo coeficientes
-            int rankAug = Rank(aug, n, n + 1);  // coeficientes + terminos independientes
+            int rangoA = Rango(aug, n, n);        // solo coeficientes
+            int rangoAumentada = Rango(aug, n, n + 1);  // coeficientes + terminos independientes
 
-            if (rankAug > rankA)
+            if (rangoAumentada > rangoA)
                 return "El sistema no tiene solucion: las ecuaciones se contradicen entre si.";
 
             return "El sistema tiene infinitas soluciones: hay ecuaciones repetidas o que dependen de otras.";
         }
 
-        private int Rank(double[,] source, int rows, int cols)
+        private int Rango(double[,] source, int rows, int cols)
         {
             var m = (double[,])source.Clone();
             int rank = 0;
@@ -74,13 +74,13 @@
             return rank;
         }
 
-        public GaussMethodResult Solve(double[,] matrixA, double[] vectorB)
+        public ResultadoMetodoGauss Resolver(double[,] matrixA, double[] vectorB)
         {
             int n = vectorB.Length;
 
             if (matrixA.GetLength(0) != n || matrixA.GetLength(1) != n || n < 2)
             {
-                return new GaussMethodResult(
+                return new ResultadoMetodoGauss(
                     false,
                     "La matriz A debe ser cuadrada y coincidir con el tamano del vector b.",
                     Array.Empty<double>(),
@@ -104,7 +104,7 @@
             }
 
             steps.Add("Se construye la matriz aumentada [A | b].");
-            steps.Add($"Matriz inicial:\n{FormatMatrix(aug, n)}");
+            steps.Add($"Matriz inicial:\n{FormatearMatriz(aug, n)}");
 
             // Fase 1: Eliminacion hacia adelante (con pivoteo parcial)
             double det = 1;
@@ -128,9 +128,9 @@
                 if (maxVal < Epsilon)
                 {
                     steps.Add($"No se encontro pivote valido en la columna {col + 1}.");
-                    return new GaussMethodResult(
+                    return new ResultadoMetodoGauss(
                         false,
-                        DescribeSingular(matrixA, vectorB),
+                        DescribirSingular(matrixA, vectorB),
                         Array.Empty<double>(),
                         0,
                         aug,
@@ -167,16 +167,16 @@
                     steps.Add($"F{row + 1} = F{row + 1} - ({factor:G6}) * F{col + 1}");
                 }
 
-                steps.Add($"Matriz despues de eliminar la columna {col + 1}:\n{FormatMatrix(aug, n)}");
+                steps.Add($"Matriz despues de eliminar la columna {col + 1}:\n{FormatearMatriz(aug, n)}");
             }
 
             det *= sign;
             steps.Add($"Determinante de A: det(A) = {det:G6}");
 
             // Fase 2: Sustitucion hacia atras
-            double[] solution = BackSubstitution(aug, n, steps);
+            double[] solution = SustitucionHaciaAtras(aug, n, steps);
 
-            return new GaussMethodResult(
+            return new ResultadoMetodoGauss(
                 true,
                 null,
                 solution,
@@ -186,7 +186,7 @@
             );
         }
 
-        private double[] BackSubstitution(double[,] aug, int n, List<string> steps)
+        private double[] SustitucionHaciaAtras(double[,] aug, int n, List<string> steps)
         {
             var x = new double[n];
             steps.Add("Sustitucion hacia atras:");
@@ -215,7 +215,7 @@
             return x;
         }
 
-        private string FormatMatrix(double[,] m, int n)
+        private string FormatearMatriz(double[,] m, int n)
         {
             var rows = new List<string>();
             for (int i = 0; i < n; i++)
