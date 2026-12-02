@@ -7,8 +7,7 @@
 <PageTitle>LineMath - Eliminación de Gauss</PageTitle>
 
 <div class="linemath-page">
-
-    <main>
+    <main class="linemath-container">
         <div class="title-row">
             <div class="title-left">
                 <button type="button" class="back-btn" @onclick="GoBack" aria-label="Volver">
@@ -30,7 +29,7 @@
             </div>
         }
 
-        <section class="step-block inline-step">
+        <section class="step-block">
             <div class="step-label">1. Selecciona el número de variables:</div>
             <div class="size-selector">
                 @foreach (var size in AvailableSizes)
@@ -45,7 +44,7 @@
         </section>
 
         <section class="step-block">
-            <div class="step-label">2. Ingresa los coeficientes del sistema (Ax = b)</div>
+            <div class="step-label">2. Ingresa los coeficientes del sistema (Ax = b):</div>
 
             <div class="equations-wrapper">
                 <div class="equations">
@@ -139,141 +138,25 @@
 </div>
 
 <style>
-    .linemath-page{
-        margin-top: 40px;
-    }
     .linemath-container {
         max-width: 920px;
-        margin: 0 auto;
-        padding: 28px 24px 48px;
     }
-
-    .title-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 24px;
-    }
-
-    .title-left {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .back-btn {
-        background: transparent;
-        border: none;
-        color: #114b3a;
-        font-size: 2.1rem;
-        line-height: 1;
-        cursor: pointer;
-        padding: 0 6px;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 2rem;
-        font-weight: 700;
-        color: #132a23;
-    }
-
-    .help-btn {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        border: 1.5px solid #2d5a4c;
-        background: transparent;
-        color: #2d5a4c;
-        font-size: 0.85rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .solve-btn {
-        background-color: #0b5c46;
-        color: #ffffff;
-        border: none;
-        border-radius: 8px;
-        padding: 12px 24px;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-    }
-
-        .solve-btn:hover {
-            background-color: #084736;
-        }
-
-    .info-banner {
-        background-color: #e6f4ee;
-        border-left: 4px solid #0b5c46;
-        padding: 10px 14px;
-        border-radius: 6px;
-        margin-bottom: 18px;
-        font-size: 0.92rem;
-    }
-
-    .step-block {
-        margin-bottom: 20px;
-    }
-
-    .inline-step {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        flex-wrap: wrap;
-    }
-
-    .step-label {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #132a23;
-        margin-bottom: 12px;
-    }
-
-    .inline-step .step-label {
-        margin-bottom: 0;
-    }
-
-    .size-selector {
-        display: flex;
-        gap: 10px;
-    }
-
-    .size-btn {
-        width: 34px;
-        height: 34px;
-        border: none;
-        border-radius: 5px;
-        background-color: #9ec5b8;
-        color: #15362c;
-        font-weight: 700;
-        font-size: 0.95rem;
-        cursor: pointer;
-    }
-
-        .size-btn.active {
-            background-color: #0b5c46;
-            color: #ffffff;
-        }
 
     /* ===== Ecuaciones ===== */
     .equations-wrapper {
         display: flex;
         justify-content: center;
         overflow-x: auto;
-        padding: 24px 0 8px;
+        padding: 16px 0 8px;
     }
 
     .equations {
         display: flex;
         flex-direction: column;
+        border: 2px solid var(--lm-primary);
+        border-radius: 6px;
+        padding: 16px 22px;
+        background-color: var(--lm-bg-box);
     }
 
     .equation-row {
@@ -286,13 +169,13 @@
     .row-index {
         width: 24px;
         font-weight: 700;
-        color: #132a23;
+        color: var(--lm-text-dark);
     }
 
     .var-name {
         font-size: 1.35rem;
         font-weight: 800;
-        color: #132a23;
+        color: var(--lm-text-dark);
         min-width: 22px;
         text-align: center;
     }
@@ -300,7 +183,6 @@
     .equals-sign {
         font-size: 1.3rem;
         font-weight: 800;
-        color: #132a23;
         margin: 0 4px;
     }
 
@@ -308,10 +190,10 @@
         width: 22px;
         height: 22px;
         padding: 0;
-        border: 1.5px solid #0b5c46;
+        border: 1.5px solid var(--lm-primary);
         border-radius: 5px;
-        background-color: #e6f4ee;
-        color: #0b5c46;
+        background-color: var(--lm-bg-info);
+        color: var(--lm-primary);
         font-size: 0.9rem;
         font-weight: 800;
         line-height: 1;
@@ -322,121 +204,29 @@
     }
 
         .sign-btn:hover {
-            background-color: #0b5c46;
-            color: #ffffff;
+            background-color: var(--lm-primary);
+            color: var(--lm-text-on-primary);
         }
 
     .rhs {
         align-self: stretch;
         display: flex;
         align-items: center;
-        border-left: 2px dotted #5f8f80;
+        border-left: 2px dotted var(--lm-primary-muted);
         padding-left: 16px;
         margin-left: 4px;
     }
 
     .cell-input {
         width: 54px;
-        height: 36px;
-        background-color: #e8f5f0;
-        border: 1px solid #1f7a63;
-        border-radius: 7px;
-        text-align: center;
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #132a23;
-        outline: none;
     }
 
         .cell-input::placeholder {
-            color: #b4cfc6;
+            color: var(--lm-text-placeholder);
             font-weight: 500;
         }
 
-        .cell-input:focus {
-            border-color: #0b5c46;
-            background-color: #ffffff;
-        }
-
-    /* ===== Resultado ===== */
-    .result-section {
-        margin-top: 24px;
-    }
-
-    .result-title {
-        font-weight: 700;
-        font-size: 1rem;
-        color: #0b5c46;
-        margin-bottom: 10px;
-    }
-
-    .result-bar {
-        background-color: #f4f8f6;
-        border-radius: 12px;
-        padding: 12px 20px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-        box-shadow: 0 2px 6px rgba(10, 40, 30, 0.08);
-    }
-
-    .result-pills {
-        display: flex;
-        align-items: center;
-        background-color: #0a6c52;
-        color: #ffffff;
-        border-radius: 8px;
-        padding: 8px 14px;
-        gap: 12px;
-        flex-wrap: wrap;
-        font-weight: 600;
-        font-size: 0.95rem;
-    }
-
-    .pill-divider {
-        opacity: 0.55;
-    }
-
-    .procedure-toggle {
-        background: transparent;
-        border: none;
-        color: #0b5c46;
-        font-weight: 700;
-        font-size: 0.95rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-    }
-
-    .chevron {
-        font-size: 1.2rem;
-        transition: transform 0.2s ease;
-    }
-
-        .chevron.open {
-            transform: rotate(180deg);
-        }
-
-    .error-box {
-        margin-top: 12px;
-        background-color: #fde8e8;
-        color: #9b1c1c;
-        border: 1px solid #f8b4b4;
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 0.92rem;
-        font-weight: 600;
-    }
-
     .procedure-panel {
-        margin-top: 12px;
-        background-color: #f4f8f6;
-        border-radius: 10px;
-        padding: 16px 20px;
-        border: 1px solid #b5d5ca;
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -453,11 +243,11 @@
         min-width: 24px;
         height: 24px;
         padding: 0 6px;
-        background-color: #d9d9d9;
+        background-color: var(--lm-bg-badge);
         border-radius: 4px;
         font-size: 0.85rem;
         font-weight: 700;
-        color: #132a23;
+        color: var(--lm-text-dark);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -465,10 +255,6 @@
 
     .step-line {
         margin: 0;
-        white-space: pre-wrap;
-        font-family: Consolas, 'Courier New', monospace;
-        font-size: 0.88rem;
-        color: #132a23;
         overflow-x: auto;
     }
 </style>
@@ -606,6 +392,6 @@
 
     private void GoBack()
     {
-        Nav.NavigateTo("/");
+        Nav.NavigateTo("/menu");
     }
 }

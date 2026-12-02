@@ -1,7 +1,28 @@
 ﻿@page "/"
+@layout LandingLayout
 
-<PageTitle>Home</PageTitle>
+<PageTitle>LineMath - Inicio</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="portada-wrapper">
+    <svg class="portada-lines portada-lines-tl" viewBox="0 0 240 240" aria-hidden="true">
+        <line x1="-10" y1="60" x2="60" y2="-10" stroke="var(--lm-primary)" stroke-width="1.5" />
+        <line x1="-10" y1="100" x2="100" y2="-10" stroke="var(--lm-text-muted)" stroke-width="1.5" />
+        <line x1="-10" y1="140" x2="140" y2="-10" stroke="var(--lm-brand-link)" stroke-width="1.5" />
+        <line x1="-10" y1="180" x2="180" y2="-10" stroke="var(--lm-primary)" stroke-width="1.5" />
+    </svg>
 
-Welcome to your new app.
+    <main class="portada-center">
+        <span class="lm-hero-mark" aria-hidden="true">x</span>
+        <h1 class="lm-hero-title">LineMath</h1>
+        <a href="/menu" class="solve-btn portada-btn">Entrar</a>
+    </main>
+
+    <svg class="portada-lines portada-lines-br" viewBox="0 0 280 300" aria-hidden="true">
+        <line x1="60" y1="310" x2="290" y2="80" stroke="var(--lm-primary)" stroke-width="1.5" />
+        <line x1="95" y1="310" x2="290" y2="115" stroke="var(--lm-text-muted)" stroke-width="1.5" />
+        <line x1="130" y1="310" x2="290" y2="150" stroke="var(--lm-brand-link)" stroke-width="1.5" />
+        <line x1="165" y1="310" x2="290" y2="185" stroke="var(--lm-text-dark)" stroke-width="1.5" />
+        <line x1="200" y1="310" x2="290" y2="220" stroke="var(--lm-primary)" stroke-width="1.5" />
+        <line x1="235" y1="310" x2="290" y2="255" stroke="var(--lm-brand-link)" stroke-width="1.5" />
+    </svg>
+</div>

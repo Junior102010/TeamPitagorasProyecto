@@ -1,0 +1,137 @@
+﻿@page "/menu"
+@layout LandingLayout
+
+<PageTitle>LineMath - Menú</PageTitle>
+
+<div class="menu-wrapper">
+    <header class="menu-header">
+        <span class="lm-hero-mark" aria-hidden="true">x</span>
+        <h1 class="lm-hero-title">LineMath</h1>
+        <p class="menu-subtitle">Resuelve y aprende sobre ecuaciones lineales con solo un par de clics</p>
+    </header>
+
+    <section class="menu-carousel-shell" aria-label="Métodos disponibles">
+        <div class="menu-carousel">
+            <article class="method-card">
+                <div class="method-thumb" aria-hidden="true">
+                    <svg viewBox="0 0 200 160" fill="none">
+                        <g font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">
+                            <text x="30" y="30">1</text><text x="58" y="30">1</text><text x="86" y="30">1</text><text x="114" y="30">1</text><text x="142" y="30">1</text><text x="170" y="30">1</text>
+                            <text x="30" y="54">1</text><text x="86" y="54">1</text><text x="114" y="54">1</text><text x="142" y="54">1</text><text x="170" y="54">1</text>
+                            <text x="30" y="78">1</text><text x="58" y="78">1</text><text x="114" y="78">1</text><text x="142" y="78">1</text><text x="170" y="78">1</text>
+                            <text x="30" y="102">0</text><text x="58" y="102">0</text><text x="86" y="102">0</text><text x="142" y="102">1</text><text x="170" y="102">1</text>
+                            <text x="30" y="126">0</text><text x="58" y="126">0</text><text x="86" y="126">0</text><text x="114" y="126">0</text><text x="170" y="126">1</text>
+                            <text x="30" y="150">0</text><text x="58" y="150">0</text><text x="86" y="150">0</text><text x="114" y="150">0</text><text x="142" y="150">0</text>
+                        </g>
+                        <line x1="34" y1="36" x2="165" y2="145" stroke="var(--lm-text-dark)" stroke-width="2.5" stroke-linecap="round" />
+                        <polyline points="156,146 167,147 164,136" stroke="var(--lm-text-dark)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                    </svg>
+                </div>
+                <h2 class="method-name">Eliminación de Gauss</h2>
+                <a href="/Eliminacion-gauss" class="solve-btn method-btn">Comenzar</a>
+            </article>
+
+            <article class="method-card">
+                <div class="method-thumb" aria-hidden="true">
+                    <svg viewBox="0 0 210 150" fill="none">
+                        <g fill="var(--lm-text-dark)">
+                            <circle cx="28" cy="54" r="6" /><circle cx="48" cy="54" r="6" /><circle cx="68" cy="54" r="6" />
+                            <circle cx="28" cy="74" r="6" /><circle cx="48" cy="74" r="6" /><circle cx="68" cy="74" r="6" />
+                            <circle cx="28" cy="94" r="6" /><circle cx="48" cy="94" r="6" /><circle cx="68" cy="94" r="6" />
+                        </g>
+                        <text x="48" y="118" font-family="Georgia, serif" font-style="italic" font-size="14" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">A</text>
+
+                        <line x1="84" y1="74" x2="124" y2="74" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <polyline points="118,69 125,74 118,79" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <text x="104" y="64" font-family="Georgia, serif" font-style="italic" font-size="13" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">A⁻¹</text>
+
+                        <g stroke="var(--lm-text-dark)" stroke-width="2">
+                            <circle cx="142" cy="54" r="6" fill="var(--lm-text-dark)" />
+                            <circle cx="162" cy="54" r="6" fill="none" />
+                            <circle cx="182" cy="54" r="6" fill="none" />
+
+                            <circle cx="142" cy="74" r="6" fill="none" />
+                            <circle cx="162" cy="74" r="6" fill="var(--lm-text-dark)" />
+                            <circle cx="182" cy="74" r="6" fill="none" />
+
+                            <circle cx="142" cy="94" r="6" fill="none" />
+                            <circle cx="162" cy="94" r="6" fill="none" />
+                            <circle cx="182" cy="94" r="6" fill="var(--lm-text-dark)" />
+                        </g>
+                        <text x="162" y="118" font-family="Georgia, serif" font-style="italic" font-size="14" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">I</text>
+                    </svg>
+                </div>
+                <h2 class="method-name">Método de la inversa</h2>
+                <a href="/Metodo-inversa" class="solve-btn method-btn">Comenzar</a>
+            </article>
+
+            <article class="method-card">
+                <div class="method-thumb" aria-hidden="true">
+                    <svg viewBox="0 0 210 150" fill="none">
+                        <text x="105" y="28" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">Jacobi Iteration</text>
+
+                        <g fill="var(--lm-text-dark)">
+                            <circle cx="22" cy="64" r="2.8" /><circle cx="32" cy="64" r="2.8" /><circle cx="42" cy="64" r="2.8" />
+                            <circle cx="22" cy="75" r="2.8" /><circle cx="32" cy="75" r="2.8" /><circle cx="42" cy="75" r="2.8" />
+                            <circle cx="22" cy="86" r="2.8" /><circle cx="32" cy="86" r="2.8" /><circle cx="42" cy="86" r="2.8" />
+                        </g>
+                        <text x="32" y="106" font-family="Georgia, serif" font-style="italic" font-size="11" fill="var(--lm-text-dark)" text-anchor="middle">A</text>
+
+                        <rect x="58" y="48" width="22" height="54" rx="2" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <circle cx="69" cy="60" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="69" cy="75" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="69" cy="90" r="5" fill="var(--lm-text-dark)" />
+                        <text x="69" y="120" font-family="Georgia, serif" font-style="italic" font-size="12" fill="var(--lm-text-dark)" text-anchor="middle">x⁽ᵏ⁾</text>
+
+                        <path d="M 92 66 C 102 48, 128 48, 138 66" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <polyline points="132,65 139,68 139,60" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <path d="M 138 86 C 128 104, 102 104, 92 86" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <polyline points="90,92 91,84 98,87" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+
+                        <rect x="150" y="48" width="22" height="54" rx="2" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <circle cx="161" cy="60" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="161" cy="75" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="161" cy="90" r="5" fill="var(--lm-text-dark)" />
+                        <text x="161" y="120" font-family="Georgia, serif" font-style="italic" font-size="12" fill="var(--lm-text-dark)" text-anchor="middle">x⁽ᵏ⁺¹⁾</text>
+                    </svg>
+                </div>
+                <h2 class="method-name">Método de Jacobi</h2>
+                <a href="/Metodo-jacobi" class="solve-btn method-btn">Comenzar</a>
+            </article>
+
+            <article class="method-card">
+                <div class="method-thumb" aria-hidden="true">
+                    <svg viewBox="0 0 210 150" fill="none">
+                        <text x="105" y="28" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="var(--lm-text-dark)" text-anchor="middle">Gauss-Seidel</text>
+
+                        <g stroke="var(--lm-text-dark)" stroke-width="1.5">
+                            <circle cx="22" cy="64" r="3" fill="var(--lm-text-dark)" /><circle cx="32" cy="64" r="3" fill="none" /><circle cx="42" cy="64" r="3" fill="none" />
+                            <circle cx="22" cy="75" r="3" fill="var(--lm-text-dark)" /><circle cx="32" cy="75" r="3" fill="var(--lm-text-dark)" /><circle cx="42" cy="75" r="3" fill="none" />
+                            <circle cx="22" cy="86" r="3" fill="var(--lm-text-dark)" /><circle cx="32" cy="86" r="3" fill="var(--lm-text-dark)" /><circle cx="42" cy="86" r="3" fill="var(--lm-text-dark)" />
+                        </g>
+                        <text x="32" y="106" font-family="Georgia, serif" font-style="italic" font-size="11" fill="var(--lm-text-dark)" text-anchor="middle">A</text>
+
+                        <rect x="58" y="48" width="22" height="54" rx="2" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <circle cx="69" cy="60" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="69" cy="75" r="5" fill="var(--lm-primary)" />
+                        <circle cx="69" cy="90" r="5" fill="none" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <text x="69" y="120" font-family="Georgia, serif" font-style="italic" font-size="12" fill="var(--lm-text-dark)" text-anchor="middle">x⁽ᵏ⁾</text>
+
+                        <path d="M 92 60 C 115 44, 132 62, 140 75" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <polyline points="133,74 141,77 141,69" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <path d="M 138 92 C 122 108, 100 104, 92 88" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+                        <polyline points="90,94 91,86 98,89" stroke="var(--lm-text-dark)" stroke-width="2" fill="none" />
+
+                        <rect x="150" y="48" width="22" height="54" rx="2" stroke="var(--lm-text-dark)" stroke-width="2" />
+                        <circle cx="161" cy="60" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="161" cy="75" r="5" fill="var(--lm-text-dark)" />
+                        <circle cx="161" cy="90" r="5" fill="var(--lm-primary)" />
+                        <text x="161" y="120" font-family="Georgia, serif" font-style="italic" font-size="12" fill="var(--lm-text-dark)" text-anchor="middle">x⁽ᵏ⁺¹⁾</text>
+                    </svg>
+                </div>
+                <h2 class="method-name">Método de Gauss-Seidel</h2>
+                <a href="/Metodo-gauss-seidel" class="solve-btn method-btn">Comenzar</a>
+            </article>
+        </div>
+    </section>
+</div>
