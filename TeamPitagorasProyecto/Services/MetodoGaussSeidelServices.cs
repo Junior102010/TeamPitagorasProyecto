@@ -20,7 +20,7 @@
     {
         private const double Epsilon = 1e-12;
 
-        public GaussSeidelResult Solve(
+        public GaussSeidelResult Resolver(
             double[,] matrixA,
             double[] vectorB,
             double[] initialValues,
@@ -59,33 +59,21 @@
                 }
             }
 
-            bool isDominant = IsDiagonallyDominant(matrixA, n);
+            bool isDominant = EsDiagonalmenteDominante(matrixA, n);
             double[] x = (double[])initialValues.Clone();
             var iterations = new List<GaussSeidelIteration>();
             var steps = new List<string>();
             string[] varNames = ["X", "Y", "Z", "W", "V"];
 
-           
             steps.Add("Despeje de ecuaciones:");
             for (int i = 0; i < n; i++)
             {
-                var terms = new List<string>();
-                for (int j = 0; j < n; j++)
-                {
-                    if (j != i)
-                    {
-                        string vName = j < varNames.Length ? varNames[j] : $"X{j + 1}";
-                        terms.Add($"({matrixA[i, j]:G6})*{vName}");
-                    }
-                }
-                string targetVar = i < varNames.Length ? varNames[i] : $"X{i + 1}";
-                steps.Add($"{targetVar} = [ {vectorB[i]:G6} - ({string.Join(" + ", terms)}) ] / {matrixA[i, i]:G6}");
+                steps.Add(FormatearEcuacionDespejada(matrixA, vectorB, i, n, varNames));
             }
 
             double maxError = double.MaxValue;
             int iter = 0;
 
-            
             while (maxError >= tolerance && iter < maxIterations)
             {
                 iter++;
@@ -127,7 +115,7 @@
                     }
                 }
 
-                steps.Add($"Error máximo en iteración {iter}: {maxError:G6}");
+                steps.Add($"Error máximo en iteración {iter}: {maxError:0.######}");
 
                 iterations.Add(new GaussSeidelIteration(
                     iter,
@@ -139,7 +127,7 @@
             bool converged = maxError < tolerance;
             string? msg = converged
                 ? null
-                : $"No se alcanzó la convergencia después de {maxIterations} iteraciones (error final: {maxError:G6}).";
+                : $"No se alcanzó la convergencia después de {maxIterations} iteraciones (error final: {maxError:0.######}).";
 
             return new GaussSeidelResult(
                 true,
@@ -153,7 +141,7 @@
             );
         }
 
-        public bool IsDiagonallyDominant(double[,] a, int n)
+        public bool EsDiagonalmenteDominante(double[,] a, int n)
         {
             bool atLeastOneStrict = false;
 
@@ -178,7 +166,7 @@
             return atLeastOneStrict;
         }
 
-        public bool ReorderRows(double[,] a, double[] b, int n)
+        public bool ReordenarFilas(double[,] a, double[] b, int n)
         {
             bool changed = false;
 
@@ -208,6 +196,52 @@
             }
 
             return changed;
+        }
+
+        private string FormatearEcuacionDespejada(double[,] a, double[] b, int row, int n, string[] varNames)
+        {
+            string targetVar = row < varNames.Length ? varNames[row] : $"X{row + 1}";
+
+            double sign = a[row, row] < 0 ? -1.0 : 1.0;
+            double denom = Math.Abs(a[row, row]);
+            double bVal = b[row] * sign;
+
+            var parts = new List<string>();
+
+            if (Math.Abs(bVal) >= Epsilon)
+            {
+                parts.Add($"{bVal:G6}");
+            }
+
+            for (int j = 0; j < n; j++)
+            {
+                if (j == row) continue;
+
+                double coeff = -a[row, j] * sign;
+                if (Math.Abs(coeff) < Epsilon) continue;
+
+                string vName = j < varNames.Length ? varNames[j] : $"X{j + 1}";
+                double absCoeff = Math.Abs(coeff);
+                string coeffText = Math.Abs(absCoeff - 1.0) < Epsilon ? "" : $"{absCoeff:G6}";
+
+                if (parts.Count == 0)
+                {
+                    parts.Add(coeff < 0 ? $"-{coeffText}{vName}" : $"{coeffText}{vName}");
+                }
+                else
+                {
+                    parts.Add(coeff < 0 ? $"- {coeffText}{vName}" : $"+ {coeffText}{vName}");
+                }
+            }
+
+            string numerator = parts.Count > 0 ? string.Join(" ", parts) : "0";
+
+            if (Math.Abs(denom - 1.0) < Epsilon)
+            {
+                return $"{targetVar} = {numerator}";
+            }
+
+            return $"{targetVar} = ({numerator}) / {denom:G6}";
         }
     }
 
