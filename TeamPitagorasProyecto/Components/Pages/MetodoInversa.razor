@@ -46,49 +46,48 @@
         <section class="step-block">
             <div class="step-label">2. Ingresa la matriz del coeficiente [A] y el vector de resultado [b]:</div>
 
-            <div class="headers-grid">
-                <div class="matrix-header-title">Matriz de Coeficiente [A]</div>
-                <div class="vector-header-title">Vector b (terminos independientes)</div>
-            </div>
-
             <div class="system-workspace">
-                <div class="matrix-box">
-                    <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 76px);">
-                        @for (int j = 0; j < variableCount; j++)
-                        {
-                            <div class="var-label">@ObtenerNombreVariable(j)</div>
-                        }
-                    </div>
-
-                    <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 76px);">
-                        @for (int i = 0; i < variableCount; i++)
-                        {
-                            int row = i;
-                            for (int j = 0; j < variableCount; j++)
+                <div class="system-col">
+                    <div class="matrix-header-title">Matriz de Coeficiente [A]</div>
+                    <div class="matrix-box">
+                        <div class="var-columns" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int j = 0; j < variableCount; j++)
                             {
-                                int col = j;
-                                <input type="number"
-                                       step="any"
-                                       class="cell-input"
-                                       value="@FormatearEntrada(matrixA[row, col])"
-                                       @onchange="@(e => AlIngresarMatriz(row, col, e.Value?.ToString()))" />
+                                <div class="var-label">@ObtenerNombreVariable(j)</div>
                             }
-                        }
+                        </div>
+
+                        <div class="matrix-grid" style="grid-template-columns: repeat(@variableCount, 76px);">
+                            @for (int i = 0; i < variableCount; i++)
+                            {
+                                int row = i;
+                                for (int j = 0; j < variableCount; j++)
+                                {
+                                    int col = j;
+                                    <input type="number"
+                                           step="any"
+                                           class="cell-input"
+                                           value="@FormatearEntrada(matrixA[row, col])"
+                                           @onchange="@(e => AlIngresarMatriz(row, col, e.Value?.ToString()))" />
+                                }
+                            }
+                        </div>
                     </div>
                 </div>
 
-                <div class="equals-sign">=</div>
-
-                <div class="vector-box">
-                    @for (int i = 0; i < variableCount; i++)
-                    {
-                        int row = i;
-                        <input type="number"
-                               step="any"
-                               class="cell-input vector-input"
-                               value="@FormatearEntrada(vectorB[row])"
-                               @onchange="@(e => AlIngresarVector(row, e.Value?.ToString()))" />
-                    }
+                <div class="system-col">
+                    <div class="vector-header-title">Vector b (terminos independientes)</div>
+                    <div class="vector-box">
+                        @for (int i = 0; i < variableCount; i++)
+                        {
+                            int row = i;
+                            <input type="number"
+                                   step="any"
+                                   class="cell-input vector-input"
+                                   value="@FormatearEntrada(vectorB[row])"
+                                   @onchange="@(e => AlIngresarVector(row, e.Value?.ToString()))" />
+                        }
+                    </div>
                 </div>
             </div>
         </section>
@@ -139,18 +138,28 @@
         max-width: 920px;
     }
 
-    .headers-grid {
+    .system-workspace {
         display: flex;
-        justify-content: space-between;
-        max-width: 640px;
-        margin: 14px auto 10px;
+        justify-content: center;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 28px;
+        margin-top: 14px;
+    }
+
+    .system-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .matrix-header-title,
+    .vector-header-title {
         font-weight: 700;
         font-size: 0.98rem;
         color: var(--lm-text-dark);
-    }
-
-    .system-workspace {
-        gap: 28px;
+        text-align: center;
+        margin-bottom: 10px;
     }
 
     .vector-box {
